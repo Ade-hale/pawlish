@@ -1,4 +1,4 @@
-name: Pawlish · 一把过
+name: Pawlish PR Check
 description: >-
   Deterministic PR pre-flight checks against 19 repository presets.
   Read-only; never comments, pushes, or executes PR code.
