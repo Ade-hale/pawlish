@@ -73,7 +73,7 @@ pawlish record -- python3 -m unittest discover tests
 pawlish proof                              # 生成可粘贴的 Markdown 证明
 ```
 
-输出：终端（默认）、`--json`、`--markdown`。
+输出：终端（默认）、`--json`、`--markdown`、`--sarif`、`--annotations`。
 
 ### 🤖 GitHub Action
 
@@ -91,7 +91,11 @@ pin，不要按 tag；输入（含 PR 标题）只经 env 传给 CLI、绝不 sh
 [`SKILL.md`](SKILL.md) 教 agent 开 PR 前跑 check → 处理 FAIL/WARN →
 `record` 真实测试 → 粘贴新鲜 proof，且绝不编造 proof、绝不凭本地
 检查声称 GitHub Verified。检查简表见
-[`references/checks.md`](references/checks.md)。
+[`references/checks.md`](references/checks.md)。本仓库同时是
+Claude Code 插件（`/plugin marketplace add Ade-hale/pawlish`）、
+MCP server（`pawlish mcp`，工具 check/presets/proof），并在
+[`examples/agents/`](examples/agents/) 提供
+Cursor/Copilot/Windsurf/Cline/Roo 规则模板，详见接入指南。
 
 ### 🪝 pre-commit hook
 
@@ -107,6 +111,8 @@ repos:
 默认 `pre-push` 阶段运行（commit 类检查需要已有提交），可改 `stages:`。
 
 📖 完整文档：[使用手册](docs/manual.zh-CN.md) · [接入指南](docs/integration.zh-CN.md)
+
+🧩 分产品安装：[安装与调用对照](docs/products.zh-CN.md)
 
 ## ✅ 检查项
 
@@ -125,10 +131,10 @@ preset 命令）、`pr_size`/`media_evidence`/`breaking_change`、
 `proof`（存在/通过/与 HEAD 一致）、`cla`（仅提醒，无法本地验证
 签署）。每项分 `PASS/FAIL/WARN/UNKNOWN/SKIP`，UNKNOWN 绝不冒充 PASS。
 
-## 🏯 Preset — 16 大门派，16 套门规
+## 🏯 Preset — 19 大门派，19 套门规
 
-政策检查由 **preset 门控**：16 大门派、16 套门规，generic 不猜仓库
-要不要 DCO/Verified。共 16 个内置 preset（`pawlish --list-presets`，
+政策检查由 **preset 门控**：19 大门派、19 套门规，generic 不猜仓库
+要不要 DCO/Verified。共 19 个内置 preset（`pawlish --list-presets`，
 或 `pawlish presets --json`），均为头部标注一手来源与
 `last_verified` 的 TOML；未核实的政策保持 `off` 并注明，绝不编造。
 贡献新 preset 见
@@ -136,6 +142,9 @@ preset 命令）、`pr_size`/`media_evidence`/`breaking_change`、
 
 | preset | 法律 | 标题语法 | AI 模式 | changelog | 目标分支 | last_verified |
 |---|---|---|---|---|---|---|
+| `angular` | cla | conventional | none_unknown | bot_generated_do_not_write | main | 2026-12-19 |
+| `elasticsearch` | cla | free | none_unknown | bot_generated_do_not_write | main | 2026-12-19 |
+| `nextjs` | verified-signatures | free | none_unknown | none | canary | 2026-12-19 |
 | `cpython` | cla | gh_issue | optional | fragment | main | 2026-12-18 |
 | `django` | cla-optional | regex | required_section | none | main | 2026-12-18 |
 | `generic` | none | free | none_unknown | none | - | 2026-12-17 |
@@ -163,7 +172,7 @@ schema v2 在原 `[checks]` 总闸之上加参数化 section（`[legal]
 kubernetes/go/django preset 即为完整示例。
 
 启发式检查默认 WARN；标签门禁需 `--labels`，没给报 UNKNOWN 不报
-FAIL；GitHub Action 尚未在真实 GitHub 跑过（仅本地模拟+结构测试）。
+FAIL；GitHub Action 的 dogfood job 已在真实 PR 上验证（Ade-hale/pawlish#1，CI 矩阵与 dogfood 全绿）。
 
 ## 🧪 Proof 记录
 

@@ -1,0 +1,10 @@
+.git
+.pawlish
+__pycache__
+*.egg-info
+build
+dist
+tests
+docs
+assets
+examples

@@ -1,0 +1,64 @@
+# elastic/elasticsearch -- verified 2026-12-19:
+# https://github.com/elastic/elasticsearch/blob/main/CONTRIBUTING.md
+# Verified: Elastic CLA signed once by all contributors; discuss on
+# a GitHub issue before implementing; rebase on latest main, initial
+# changes preferably squashed, then incremental commits and never
+# force-push a publicly shared PR branch (merge main in instead);
+# PR body mentions the issue (e.g. "Closes #123"); a yaml changelog
+# entry is automatically created -- external contributors do not
+# hand-edit it unless a reviewer asks; license headers required on
+# all Java files and the build pre-commit checks fail without them,
+# with a different header under top-level x-pack/ (Elastic License
+# 2.0 only) vs elsewhere (Elastic License 2.0 / AGPL v3 / SSPL v1).
+# Inexpressible: do not paste LLM tool output verbatim in the PR
+# description and do not use LLM tools to communicate with
+# maintainers (no local check can judge that); never-force-push is
+# platform/history state, only the incremental strategy is modeled.
+# Unverified: commit/PR title grammar, AI trailer policy, PR
+# template sections, draft and size policy. Left unconfigured.
+name = "elasticsearch"
+description = "Elasticsearch: Elastic CLA, Java license headers (x-pack differs), bot-created yaml changelog, incremental commits."
+last_verified = "2026-12-19"
+notes = "CLA signing and backports are maintainer/platform-side; pawlish cannot verify them locally."
+
+[checks]
+worktree = "warn"
+behind = "warn"
+conflicts = "required"
+secrets = "required"
+proof = "warn"
+
+[legal]
+mode = "cla"
+cla_names = ["Elastic CLA"]
+
+[[license_header]]
+paths = ["x-pack/**"]
+extensions = [".java"]
+template = "Licensed under the Elastic License"
+
+[[license_header]]
+paths = ["**/*"]
+extensions = [".java"]
+template = 'Licensed under the "Elastic License'
+
+[commits]
+grammar = "free"
+history_strategy = "incremental"
+merge_commits = "allow"
+severity = "warn"
+
+[branch]
+target = "main"
+severity = "warn"
+
+[pr_body]
+issue_link_mode = "warn"
+release_note = "bot_generated_do_not_write"
+severity = "warn"
+
+[ai]
+mode = "none_unknown"
+
+[process]
+design_gate = "issue_first"

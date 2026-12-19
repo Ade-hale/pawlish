@@ -11,10 +11,27 @@ Four ways in, by scenario:
 | pre-commit hook | Contributors checking locally before push | Before `git push` (pre-push stage) |
 | Agent / SKILL | Coding agents self-checking before opening PRs | Inside the agent workflow |
 | Other CI / local git hook | GitLab and friends, or no framework at all | Wherever you put it |
+| MCP server | Any MCP host (Claude Code, Codex, Cursor, Copilot) | Inside the agent workflow |
+| Agent rule files | Cursor/Copilot/Windsurf/Cline/Roo users | Before the agent opens a PR |
 
 One invariant across all of them: pawlish is read-only. It never
 comments, pushes, executes PR code, or needs a token. Keep it that
 way in your wiring.
+
+## Triggering and configuration governance
+
+Pawlish runs manually (CLI) or automatically after you authorize
+an integration (Action on PRs, hook on commit/push, skill/MCP
+inside an agent). There is no daemon and nothing scans unwired
+repositories. What you may configure, what only warns, and what
+is locked (no auto-executing preset commands, read-only Action
+on `pull_request` only, secrets never `off`, proof never
+fabricated) is specified in the manual's configuration
+governance section; validate custom presets before wiring them:
+
+```bash
+pawlish config validate my-preset.toml
+```
 
 ## GitHub Action
 
@@ -54,7 +71,7 @@ jobs:
 
 | Input | Default | Meaning |
 |---|---|---|
-| `preset` | `generic` | Built-in preset name (`pawlish --list-presets` lists all 16) |
+| `preset` | `generic` | Built-in preset name (`pawlish --list-presets` lists all 19) |
 | `preset-file` | empty | Path to a custom preset TOML in the checked-out repo |
 | `base` | empty | Base ref to compare against; empty means preset target / `origin/HEAD` |
 | `branch` | `HEAD` | Branch/ref to check |
@@ -185,3 +202,57 @@ exec pawlish check --preset generic --base origin/main
 Swap `--preset` and `--base` for your target repository. A
 non-zero exit aborts the push; `git push --no-verify` bypasses it
 in an emergency — know what you are bypassing first.
+
+## MCP server (Claude Code, Codex, Cursor, Copilot, ...)
+
+`pawlish mcp` serves the engine over stdio JSON-RPC with zero
+dependencies. Tools: `pawlish_check`, `pawlish_presets`,
+`pawlish_proof` — all read-only. `record` is deliberately not a
+tool: it executes a command, and that belongs in the agent's own
+shell where a human can see it.
+
+```json
+{"mcpServers": {"pawlish": {"command": "pawlish", "args": ["mcp"]}}}
+```
+
+That snippet is the `.mcp.json` shape most hosts accept; Codex uses
+`[mcp_servers.pawlish]` in `~/.codex/config.toml` with the same
+command/args. A FAIL verdict is a normal tool result, not a tool
+error — the agent reads it and fixes the branch.
+
+## Agent rule files (copy into your repo)
+
+Templates in [`../examples/agents/`](../examples/agents/), one per
+mainstream agent, all carrying the same workflow contract:
+
+| Agent | Template | Install as |
+|---|---|---|
+| Codex / Cursor / Copilot / Windsurf / Cline / Roo (AGENTS.md) | `AGENTS-pawlish.md` | `AGENTS.md` (merge into yours) |
+| Cursor | `cursor-pawlish.mdc` | `.cursor/rules/pawlish.mdc` |
+| GitHub Copilot | `copilot-instructions.md` | `.github/muse-instructions.md` |
+| Windsurf / Devin | `windsurf-pawlish.md` | `.windsurf/rules/pawlish.md` |
+| Cline / Roo Code | `cline-pawlish.md` | `.clinerules/pawlish.md` or `.roo/rules/pawlish.md` |
+| Claude Code | plugin in this repo | `/plugin marketplace add Ade-hale/pawlish` then `/plugin install pawlish@pawlish` |
+
+Skill-directory agents (Claude Code, Codex, Cursor, Copilot) can
+also load [`../SKILL.md`](../SKILL.md) directly; the plugin layout
+under `skills/pawlish/` is the same skill.
+
+## More CI examples
+
+Ready-to-copy examples, all pin-by-SHA and full-depth clone:
+[GitLab CI](../examples/gitlab-ci.yml) ·
+[Bitbucket Pipelines](../examples/bitbucket-pipelines.yml) ·
+[Azure Pipelines](../examples/azure-pipelines.yml) ·
+[Gitea/Forgejo Actions](../examples/forgejo-pawlish.yml).
+Output formats for machines: `--json`, `--sarif` (SARIF 2.1.0
+findings for code-scanning ingestion), `--annotations`
+(GitHub/Gitea/Forgejo workflow commands). The exit code is the
+gate everywhere.
+
+## Docker
+
+```bash
+docker build -t pawlish https://github.com/Ade-hale/pawlish.git
+docker run --rm -v "$PWD:/repo" pawlish check --preset generic
+```

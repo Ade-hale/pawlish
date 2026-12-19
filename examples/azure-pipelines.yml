@@ -1,0 +1,25 @@
+# Azure DevOps Pipelines: pawlish on pull requests.
+# Pin the install to a full commit SHA. --annotations emits
+# GitHub-style workflow commands; Azure shows the Markdown log and
+# the exit code gates the job. SARIF can be ingested by the
+# SARIF SAST Scans extension if you publish pawlish.sarif.
+trigger: none
+pr:
+  branches:
+    include:
+      - main
+
+pool:
+  vmImage: ubuntu-latest
+
+steps:
+  - checkout: self
+    fetchDepth: 0  # merge-base needs history
+  - task: UsePythonVersion@0
+    inputs:
+      versionSpec: "3.12"
+  - script: |
+      pip install "git+https://github.com/Ade-hale/pawlish@<full-commit-sha>"
+      pawlish check --preset generic \
+        --base "origin/$(System.PullRequest.TargetBranch)" --markdown
+    displayName: pawlish

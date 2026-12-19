@@ -59,6 +59,39 @@ class TestPrivateKeyBody(unittest.TestCase):
                         ['"key": "%s\\n%s\\n%s"' % (HEADER, KEY_BODY, END)])
         self.assertEqual(res.fail_count, 1)
 
+    def test_32_char_wrapped_body_fails(self):
+        # Some tools wrap PEM bodies at 32 chars/line; consecutive
+        # lines accumulate to a real body.
+        body = [KEY_BODY[i:i + 32] for i in range(0, len(KEY_BODY), 32)]
+        res = self.scan("key.pem", [HEADER] + body + [END])
+        self.assertEqual((res.fail_count, res.warn_count), (1, 0))
+
+    def test_16_char_wrapped_body_fails(self):
+        body = [KEY_BODY[i:i + 16] for i in range(0, len(KEY_BODY), 16)]
+        res = self.scan("key.pem", [HEADER] + body + [END])
+        self.assertEqual(res.fail_count, 1)
+
+    def test_single_short_base64_line_warns(self):
+        # One 32-char line then END: not enough body to call it a key.
+        res = self.scan("notes.txt", [HEADER, KEY_BODY[:32], END])
+        self.assertEqual((res.fail_count, res.warn_count), (0, 1))
+
+    def test_short_base64_noise_warns(self):
+        res = self.scan("notes.txt", [HEADER, "abcd1234", "xyz", END])
+        self.assertEqual((res.fail_count, res.warn_count), (0, 1))
+
+    def test_docs_header_with_prose_warns(self):
+        res = self.scan("docs/setup.md",
+                        [HEADER, "paste your key body here", END])
+        self.assertEqual((res.fail_count, res.warn_count), (0, 1))
+
+    def test_same_line_32_wrapped_escaped_pem_fails(self):
+        body = "\\n".join(KEY_BODY[i:i + 32]
+                           for i in range(0, len(KEY_BODY), 32))
+        res = self.scan("cfg.json",
+                        ['"key": "%s\\n%s\\n%s"' % (HEADER, body, END)])
+        self.assertEqual(res.fail_count, 1)
+
     def test_real_key_in_docs_still_warns_not_silent(self):
         res = self.scan("docs/setup.md", [HEADER, KEY_BODY, END])
         self.assertEqual((res.fail_count, res.warn_count), (0, 1))

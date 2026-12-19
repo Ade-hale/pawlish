@@ -256,4 +256,4 @@ preset 是描述「这个仓库真正强制什么」的 TOML 文件。没配置�
 启发式检查默认 WARN。v3 新增：checklist 前 N 项必填（其余
 if-applicable）、作者/提交豁免（bot/deps/backport 免 DCO 等）、
 条件必填节（勾选触发、字数按节计）。完整字段与示例见上文与
-内置 `preset_data/`（kubernetes/go/django 等 16 个，政策只用已核实内容；贡献指南见 preset-contributing.md）。
+内置 `preset_data/`（kubernetes/go/django 等 19 个，政策只用已核实内容；贡献指南见 preset-contributing.md）。

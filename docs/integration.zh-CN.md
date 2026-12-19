@@ -11,9 +11,24 @@
 | pre-commit hook | 贡献者自己，push 前本地拦 | `git push` 前（pre-push 阶段） |
 | Agent / SKILL | 让 coding agent 开 PR 前自查 | agent 工作流内 |
 | 其他 CI / 本地 git hook | GitLab 等平台、或不想装框架时 | 自行定义 |
+| MCP server | 任意 MCP host（Claude Code、Codex、Cursor、Copilot） | agent 工作流内 |
+| Agent 规则文件 | Cursor/Copilot/Windsurf/Cline/Roo 用户 | agent 开 PR 前 |
 
 共同底线：pawlish 只读——不评论、不推送、不执行 PR 代码、不需要
 token。所有接入都保持这个性质。
+
+## 触发方式与配置治理
+
+Pawlish 手动运行（CLI），或在你授权接入后自动运行（Action
+在 PR 上、hook 在 commit/push 时、skill/MCP 在 agent 内）。
+没有守护进程，没接入的仓库不会被扫。哪些可改、哪些只提醒、
+哪些锁定（preset 命令永不自动执行、Action 只读且只跑
+`pull_request`、secrets 不能 `off`、proof 不得伪造）见手册
+「配置治理」一节；自定义 preset 接入前先校验：
+
+```bash
+pawlish config validate my-preset.toml
+```
 
 ## GitHub Action
 
@@ -52,7 +67,7 @@ jobs:
 
 | input | 默认 | 说明 |
 |---|---|---|
-| `preset` | `generic` | 内置 preset 名（`pawlish --list-presets` 看全部 16 个） |
+| `preset` | `generic` | 内置 preset 名（`pawlish --list-presets` 看全部 19 个） |
 | `preset-file` | 空 | 仓库内自定义 preset TOML 的路径 |
 | `base` | 空 | 对比的 base ref；空则用 preset 目标分支 / `origin/HEAD` |
 | `branch` | `HEAD` | 要检查的分支/ref |
@@ -174,3 +189,54 @@ exec pawlish check --preset generic --base origin/main
 按目标仓库换 `--preset` 和 `--base`。退出码非 0 时 git 会中止
 push；紧急情况 `git push --no-verify` 可绕过——绕过前想清楚
 拦下的是什么。
+
+## MCP server（Claude Code、Codex、Cursor、Copilot 等）
+
+`pawlish mcp` 以零依赖 stdio JSON-RPC 提供引擎。工具：
+`pawlish_check`、`pawlish_presets`、`pawlish_proof`，全部只读。
+`record` 故意不做成工具：它要执行命令，应该留在 agent 自己的
+shell 里、让人看得见。
+
+```json
+{"mcpServers": {"pawlish": {"command": "pawlish", "args": ["mcp"]}}}
+```
+
+这是多数 host 接受的 `.mcp.json` 形态；Codex 在
+`~/.codex/config.toml` 里用 `[mcp_servers.pawlish]`，command/args
+相同。FAIL 是正常的工具结果、不是工具错误——agent 读完去修分支。
+
+## Agent 规则文件（复制进你的仓库）
+
+模板在 [`../examples/agents/`](../examples/agents/)，每个主流
+agent 一份，工作流契约相同：
+
+| Agent | 模板 | 装到 |
+|---|---|---|
+| Codex / Cursor / Copilot / Windsurf / Cline / Roo（AGENTS.md） | `AGENTS-pawlish.md` | `AGENTS.md`（合并进你的） |
+| Cursor | `cursor-pawlish.mdc` | `.cursor/rules/pawlish.mdc` |
+| GitHub Copilot | `copilot-instructions.md` | `.github/muse-instructions.md` |
+| Windsurf / Devin | `windsurf-pawlish.md` | `.windsurf/rules/pawlish.md` |
+| Cline / Roo Code | `cline-pawlish.md` | `.clinerules/pawlish.md` 或 `.roo/rules/pawlish.md` |
+| Claude Code | 本仓库即插件 | `/plugin marketplace add Ade-hale/pawlish` 后 `/plugin install pawlish@pawlish` |
+
+支持 skill 目录的 agent（Claude Code、Codex、Cursor、Copilot）
+也可直接加载 [`../SKILL.md`](../SKILL.md)；`skills/pawlish/`
+下是同一 skill 的插件布局。
+
+## 更多 CI 示例
+
+可直接复制，全部 pin SHA + 全深度克隆：
+[GitLab CI](../examples/gitlab-ci.yml) ·
+[Bitbucket Pipelines](../examples/bitbucket-pipelines.yml) ·
+[Azure Pipelines](../examples/azure-pipelines.yml) ·
+[Gitea/Forgejo Actions](../examples/forgejo-pawlish.yml)。
+机器输出格式：`--json`、`--sarif`（SARIF 2.1.0，供 code
+scanning 摄入）、`--annotations`（GitHub/Gitea/Forgejo workflow
+commands）。所有平台都以退出码为门。
+
+## Docker
+
+```bash
+docker build -t pawlish https://github.com/Ade-hale/pawlish.git
+docker run --rm -v "$PWD:/repo" pawlish check --preset generic
+```

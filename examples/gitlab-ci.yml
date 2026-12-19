@@ -1,0 +1,22 @@
+# GitLab CI: pawlish as a merge-request rules gate.
+# Copy into .gitlab-ci.yml; pin the install to a full commit SHA.
+pawlish:
+  image: python:3.12
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+  variables:
+    GIT_DEPTH: "0"  # full history for merge-base
+  before_script:
+    - pip install "git+https://github.com/Ade-hale/pawlish@<full-commit-sha>"
+  script:
+    - pawlish check --preset generic
+        --base "origin/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
+        --title "$CI_MERGE_REQUEST_TITLE" --markdown
+    # SARIF for GitLab security-report ingestion / external viewers:
+    - pawlish check --preset generic
+        --base "origin/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
+        --sarif > pawlish.sarif || true
+  artifacts:
+    when: always
+    paths:
+      - pawlish.sarif

@@ -1,0 +1,28 @@
+# Gitea / Forgejo Actions: same workflow dialect as GitHub Actions.
+# Copy to .forgejo/workflows/pawlish.yml (Forgejo) or
+# .gitea/workflows/pawlish.yml (Gitea). --annotations emits the
+# workflow commands both runners turn into PR annotations.
+name: pawlish
+
+on:
+  pull_request:
+
+jobs:
+  pawlish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install pawlish (pin a full commit SHA)
+        run: pip install "git+https://github.com/Ade-hale/pawlish@<full-commit-sha>"
+      - name: Run pawlish check
+        env:
+          PAWLISH_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          pawlish check --preset generic \
+            --base "origin/${{ github.base_ref }}" \
+            --title "$PAWLISH_TITLE" --annotations

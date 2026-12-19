@@ -1,0 +1,16 @@
+# Bitbucket Pipelines: pawlish on pull requests.
+# Copy into bitbucket-pipelines.yml; pin to a full commit SHA.
+image: python:3.12
+
+pipelines:
+  pull-requests:
+    "**":
+      - step:
+          name: pawlish
+          clone:
+            depth: full  # merge-base needs history
+          script:
+            - pip install "git+https://github.com/Ade-hale/pawlish@<full-commit-sha>"
+            - pawlish check --preset generic
+                --base "origin/$BITBUCKET_PR_DESTINATION_BRANCH"
+                --markdown

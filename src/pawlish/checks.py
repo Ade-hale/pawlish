@@ -407,28 +407,37 @@ def _hit_level(path, text, label):
     return "fail"
 
 
-_KEY_BODY = re.compile(rb"^[A-Za-z0-9+/]{40,}={0,2}$")
+# One wrapped body line: PEM wraps at 64 chars by convention, but
+# some tools wrap at 32 (or narrower). A single short line proves
+# nothing; consecutive pure-base64 lines accumulating to a real
+# body length do.
+_KEY_BODY_PART = re.compile(rb"^[A-Za-z0-9+/]{16,}={0,2}$")
+_KEY_BODY_MIN = 40
 _KEY_END = re.compile(rb"-----END (?:RSA |EC |OPENSSH |PGP )?PRIVATE KEY-----")
 _PEM_HEADER = re.compile(rb"^[A-Za-z-]+:\s*\S")
 
 
 def _same_line_key_body(content):
-    """Header and base64 body on one line (escaped PEM in JSON/config)."""
+    """Header and base64 body on one line (escaped PEM in JSON/config).
+    Escaped line breaks are removed first so a body wrapped at 32
+    chars per escaped line still accumulates to a full body."""
     m = re.search(rb"PRIVATE KEY-----", content)
     if not m:
         return False
-    return bool(re.search(rb"[A-Za-z0-9+/]{40,}={0,2}",
-                          content[m.end():]))
+    tail = content[m.end():].replace(b"\\n", b"").replace(b"\\r", b"")
+    return bool(re.search(rb"[A-Za-z0-9+/]{40,}={0,2}", tail))
 
 
 class _PendingKey:
     """A BEGIN PRIVATE KEY header whose body has not been seen yet.
     Docs that merely mention the header are not a leaked key: FAIL
-    requires a following base64 body line; header-only is WARN."""
+    requires following base64 body lines accumulating to at least
+    _KEY_BODY_MIN chars; header-only is WARN."""
 
     def __init__(self, location, path, text):
         self.location, self.path, self.text = location, path, text
         self.age = 0
+        self.body_chars = 0
 
     def flush(self, result, body_found):
         if body_found:
@@ -446,13 +455,17 @@ def _scan_added_line(result, content, cur_file, cur_line, source, pending):
     a key body follows)."""
     stripped = content.strip().strip(b"\"\'")
     if pending is not None:
-        if _KEY_BODY.match(stripped):
-            pending.flush(result, body_found=True)
-            return None
+        if _KEY_BODY_PART.match(stripped):
+            pending.body_chars += len(stripped.rstrip(b"="))
+            if pending.body_chars >= _KEY_BODY_MIN:
+                pending.flush(result, body_found=True)
+                return None
+            return pending
         if _KEY_END.search(content):
             pending.flush(result, body_found=False)
             return None
-        if not stripped or _PEM_HEADER.match(stripped):
+        if pending.body_chars == 0 and \
+                (not stripped or _PEM_HEADER.match(stripped)):
             pending.age += 1
             if pending.age <= 3:
                 return pending

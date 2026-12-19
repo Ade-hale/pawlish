@@ -1,7 +1,8 @@
 # Pawlish 使用手册
 
 中文 · [English](manual.md) · 接入指南：[中文](integration.zh-CN.md) /
-[English](integration.md)
+[English](integration.md) · 分产品安装：[中文](products.zh-CN.md) /
+[English](products.md)
 
 Pawlish（一把过）是本地、确定性的 PR 分支预检工具，外加一个把测试
 证据绑定到具体 commit 的 proof 记录器。它在你开 PR 之前、你的机器
@@ -12,6 +13,18 @@ base、合并冲突、diff 里漏了 token、PR 正文没链 issue、测试证�
 
 它只报告事实：绝不提交、rebase、推送或改写历史；不用 token、
 不用 LLM、默认不联网。
+
+## 目录
+
+- [快速开始](#快速开始)
+- [触发方式与分产品安装调用](#触发方式与分产品安装调用)
+- [核心概念](#核心概念)
+- [命令详解](#命令详解)
+- [典型工作流](#典型工作流)
+- [preset 一览与选择](#preset-一览与选择)
+- [自定义 preset 入门](#自定义-preset-入门)
+- [配置治理](#配置治理)
+- [常见问题](#常见问题)
 
 ## 快速开始
 
@@ -58,6 +71,63 @@ result: PASS (4 pass)
 
 建议把 `.pawlish/` 加进你仓库的 `.gitignore`——proof 记录存在
 那里，不该进版本库（不加的话 worktree 检查会提醒有未跟踪文件）。
+
+## 触发方式与分产品安装调用
+
+pawlish 有两种触发：**手动**（自己敲命令）和**授权后自动**
+（装进 CI / hook / agent 后，在 PR、push、agent 工作流节点自动
+跑）。没有守护进程；没接入的仓库不会被扫；评论、推送等对外
+动作一律经人确认。不同产品装法和触发不一样，别混用——下表是
+精简版，逐产品安装命令、卸载方式见
+[分产品安装与调用对照](products.zh-CN.md)。
+
+| 产品 | 安装方式 | 调用 / 触发 | 配置位置 |
+|---|---|---|---|
+| 命令行 CLI | 源码 `pip install .`（PyPI 未发布） | 手动敲命令 | 命令参数 / 自定义 preset TOML |
+| Claude Code | 插件 marketplace 一条命令 | agent 开 PR 前按 skill 自动 | 插件自带 skill + `.mcp.json` |
+| Codex | 复制 `AGENTS.md` 模板 + 可选 MCP | agent 开 PR 前按规则自动 | `AGENTS.md`、`~/.codex/config.toml` |
+| Cursor | 复制 `.mdc` 规则 + 可选 MCP | agent 判断相关时加载 | `.cursor/rules/pawlish.mdc` |
+| GitHub Copilot | 复制 instructions + 可选 MCP | agent 开 PR 前按规则自动 | `.github/muse-instructions.md` |
+| Windsurf | 复制规则文件 | model_decision 触发 | `.windsurf/rules/pawlish.md` |
+| Cline / Roo Code | 复制规则文件 | agent 开 PR 前按规则自动 | `.clinerules/pawlish.md` 或 `.roo/rules/pawlish.md` |
+| QwenPaw | 尚未发布（参赛卡片草稿） | 发布后由 Agent Card 工作流触发 | Agent Card（AGENTS/SOUL） |
+| DSH | 无专用包；用 CLI / 通用 skill | 手动或 agent 按 skill | 视宿主 skill 目录而定 |
+| 通用 MCP host | 配置里加 `pawlish mcp` | agent 调工具时 | host 的 MCP 配置（如 `.mcp.json`） |
+| GitHub Actions | 复制 workflow 示例 | PR 打开 / 更新自动 | `.github/workflows/pawlish.yml` |
+| GitLab CI | 复制 CI 示例片段 | MR pipeline 自动 | `.gitlab-ci.yml` |
+| Bitbucket | 复制 pipelines 示例 | PR pipeline 自动 | `bitbucket-pipelines.yml` |
+| Azure DevOps | 复制 pipeline 示例 | PR pipeline 自动 | `azure-pipelines.yml` |
+| Gitea / Forgejo | 复制 workflow 示例（装 CLI 跑命令） | PR 打开 / 更新自动 | `.forgejo/workflows/` 或 `.gitea/workflows/` |
+| pre-commit | `.pre-commit-config.yaml` 加 hook | `git push` 前自动（pre-push） | `.pre-commit-config.yaml` |
+| Docker | 本地构建镜像（无公开镜像） | 手动 `docker run` | 挂载仓库目录 |
+
+> 易混点：规则文件型产品（Codex/Cursor/Copilot/Windsurf/
+> Cline/Roo）契约相同但路径与加载方式不同，模板在
+> `examples/agents/`，别把一家的文件塞进另一家目录；
+> Gitea/Forgejo 没有可引用的 composite action，是装 CLI 跑
+> 命令；MCP 工具全只读、故意不暴露 `record`（执行命令留在
+> agent shell）；DSH 没有专用包，不能用 Claude Code 的插件
+> 命令；pre-commit 默认在 pre-push 阶段跑，不是 commit 时。
+
+主流适配面速览（细节见[接入指南](integration.zh-CN.md)与
+[分产品对照](products.zh-CN.md)）：
+
+- **AGENTS.md / CLAUDE.md**：仓库根目录放 agent 指令，
+  Codex/Cursor/Copilot/Windsurf/Cline/Roo 读 `AGENTS.md`，
+  Claude Code 读 `CLAUDE.md`；模板 `examples/agents/AGENTS-pawlish.md`。
+- **Claude Code 插件**：仓库本身即 marketplace，
+  `/plugin marketplace add Ade-hale/pawlish` 一条命令装，
+  自带 skill 与 MCP 配置。
+- **MCP server**：`pawlish mcp` 零依赖 stdio JSON-RPC，只读
+  工具 `pawlish_check` / `pawlish_presets` / `pawlish_proof`。
+- **CI 输出格式**：`--sarif`（SARIF 2.1.0，GitHub code
+  scanning 等摄入）、`--annotations`（GitHub/Gitea/Forgejo
+  workflow commands）。
+- **Docker**：仓库有 `Dockerfile`，自己构建后挂载仓库目录
+  只读检查；没有公开镜像。
+
+现状如实标注（2026-12-19）：PyPI 尚未发布（`uvx`/`pipx`
+还用不了）、QwenPaw Agent Card 尚未发布、Docker 无公开镜像。
 
 ## 核心概念
 
@@ -131,8 +201,11 @@ pawlish check --preset hikaricp --title "fix: preserve filename" \
 | `--strict` | WARN/UNKNOWN 也让退出码为 1（CI 里想卡严一点时用） |
 | `--json` | JSON 输出（结构见下） |
 | `--markdown` | Markdown 表格输出，适合贴进 PR 评论或 CI summary |
+| `--sarif` | SARIF 2.1.0 输出，GitHub code scanning 等摄入 |
+| `--annotations` | GitHub/Gitea/Forgejo workflow-command 注解输出 |
 
-`--json` 与 `--markdown` 互斥；都不给是终端文本。
+`--json` / `--markdown` / `--sarif` / `--annotations` 四选一；
+都不给是终端文本。
 
 检查项随 preset 配置增减，常见的有：`worktree`（未提交文件）、
 `dco`（逐 commit `Signed-off-by`）、`verified`（签名头）、
@@ -230,6 +303,35 @@ _Recorded with pawlish; output tail is redacted and truncated. Not tested: <fill
 形态、目标分支、核实日期）。`pawlish presets` /
 `pawlish list-presets` 等价；加 `--json` 输出 JSON。
 
+### `pawlish config validate`
+
+单独校验一份自定义 preset / 配置文件，不跑检查：
+
+```bash
+pawlish config validate my-preset.toml          # 人读报告
+pawlish config validate my-preset.toml --json   # 机读报告
+```
+
+分级与退出码见[配置治理](#配置治理)。
+
+### `pawlish mcp`
+
+以 MCP server 形式运行（stdio JSON-RPC，零依赖），供主流
+agent host 调用：
+
+```bash
+pawlish mcp
+```
+
+只读工具三个：`pawlish_check`（验货）、`pawlish_presets`
+（列 preset）、`pawlish_proof`（生成证明块）。故意不暴露
+`record`——执行命令应留在 agent 自己的 shell 里并经人确认。
+host 配置示例（`.mcp.json`）：
+
+```json
+{"mcpServers": {"pawlish": {"command": "pawlish", "args": ["mcp"]}}}
+```
+
 ### 退出码
 
 | 命令 | 0 | 1 | 2 |
@@ -237,6 +339,8 @@ _Recorded with pawlish; output tail is redacted and truncated. Not tested: <fill
 | `check` | 无 FAIL（`--strict` 时 WARN/UNKNOWN 也算 1） | 有 FAIL | 用法/环境错误（不是仓库、base 找不到、preset 坏等） |
 | `record` | 被记录命令自身的退出码（原样透传） | 同左 | 没给命令、不是仓库 |
 | `proof` | 已输出 | 预览时取消 | 用法错误 |
+| `config validate` | 合法（可有警告） | 有错误 | 用法错误 |
+| `mcp` | 正常退出（host 断开） | — | 用法错误 |
 
 ## 典型工作流
 
@@ -281,11 +385,14 @@ proof 标 STALE 或 `check` 里 `proof` 项 FAIL 时，不要改记录、
 
 ## preset 一览与选择
 
-共 16 个内置 preset（以 `pawlish --list-presets` 实际输出为准）：
+共 19 个内置 preset（以 `pawlish --list-presets` 实际输出为准）：
 
 | preset | 适用仓库 | 要点 |
 |---|---|---|
 | `generic` | 任何仓库 | 只做分支状态检查，不假设政策 |
+| `angular` | Angular | Google CLA、严格 type(scope) 语法、scope 白名单 |
+| `elasticsearch` | Elasticsearch | Elastic CLA、Java license header 按目录区分、changelog bot 生成 |
+| `nextjs` | Next.js | 目标分支 canary、Verified 签名强制 |
 | `cpython` | CPython | PSF CLA、`gh-N` 标题、NEWS 碎片 |
 | `django` | Django | AI 披露恰好一项、`Fixed #ticket` 标题 |
 | `go` | Go | Google CLA、包名前缀标题、禁止 AI trailer |
@@ -342,6 +449,56 @@ pawlish check --preset-file my-repo.toml
 [`preset-schema.md`](preset-schema.md)，贡献内置 preset 的流程见
 [`preset-contributing.md`](preset-contributing.md)。
 
+## 配置治理
+
+### 触发方式
+
+见[触发方式与分产品安装调用](#触发方式与分产品安装调用)：
+手动 CLI，或授权接入后在 PR / push / agent 节点自动跑；
+没有守护进程，对外动作经人确认。
+
+### 哪些配置可以改
+
+| 层 | 例子 | 校验 |
+|---|---|---|
+| 自由改 | preset 选择、自定义 preset 规矩、`--base`、`--strict`、输出格式（`--json` / `--markdown` / `--sarif` / `--annotations`）、labels/title/body 输入 | 坏值干净报错（exit 2） |
+| 改了会提醒 | 把某检查设 `off`、节 `severity = "off"`、把 `secrets` 降为 `warn`、放宽阈值 | 允许，但 `config validate` 与 check 输出会警告，让放宽是自觉选择 |
+| 锁定 | 见下 | 加载时拒绝并说明原因 |
+
+### 锁定安全边界（不允许手动修改）
+
+- preset 声明的命令**永不自动执行**；命令覆盖只读 proof 记录，
+  真实运行用 `pawlish record` 记录。
+- GitHub Action **只读**，必须跑在 `pull_request`，禁止
+  `pull_request_target` + PR head checkout；没有开启评论/推送
+  的 input。
+- **密钥检出不得静默**：`checks.secrets` 只能 `required` 或
+  `warn`，不能 `off`，作者豁免也不能豁免 secrets 检查。
+- **proof 不得伪造**，过期必标 STALE，新鲜度检查不能关。
+
+试图突破锁定边界的配置——无论怎么写（`execute_commands`、
+`auto-execute`、把 `pull_request_target` 写成触发值等）——
+加载时一律拒绝并说明原因。
+
+### 校验自定义 preset
+
+```bash
+pawlish config validate my-preset.toml          # 人读报告
+pawlish config validate my-preset.toml --json   # 机读报告
+```
+
+退出码：0 = 合法（可有警告），1 = 有错误，2 = 用法错误。
+问题分级：**error**（加载拒绝：坏枚举/正则/类型、锁定边界）、
+**warning**（能跑但放宽了什么：未知字段、关检查、secrets
+降级）、**info**。示例：
+
+```text
+pawlish config validate bad.toml
+[✗] error   checks.secrets crosses a locked safety boundary: ...
+               fix: remove it; locked boundaries are not configurable
+result: INVALID (1 error, 0 warning)
+```
+
 ## 常见问题
 
 **误报怎么办？**
@@ -385,5 +542,5 @@ behind/conflicts 结论标 provisional。先 `git fetch origin` 再
 `.pawlish/records.jsonl`；proof 只生成文本。提交、rebase、推送
 永远是你自己的决定。
 
-接入 CI / pre-commit / Agent 见
-[接入指南](integration.zh-CN.md)。
+接入 CI / pre-commit / Agent 见[接入指南](integration.zh-CN.md)，
+分产品装法见[分产品安装与调用对照](products.zh-CN.md)。

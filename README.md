@@ -83,7 +83,8 @@ pawlish record -- python3 -m unittest discover tests
 pawlish proof
 ```
 
-Output formats: terminal (default), `--json`, `--markdown`.
+Output formats: terminal (default), `--json`, `--markdown`,
+`--sarif`, `--annotations`.
 
 ### 🤖 GitHub Action
 
@@ -106,7 +107,11 @@ workflow. Security rules, non-negotiable:
 [`SKILL.md`](SKILL.md) teaches an agent to run check → fix FAIL/WARN →
 `record` real tests → paste fresh proof, and never fabricate proof or
 claim GitHub Verified from a local check. Check reference:
-[`references/checks.md`](references/checks.md).
+[`references/checks.md`](references/checks.md). This repo is also a
+Claude Code plugin (`/plugin marketplace add Ade-hale/pawlish`), an
+MCP server (`pawlish mcp`, tools: check/presets/proof), and ships
+rule-file templates for Cursor/Copilot/Windsurf/Cline/Roo in
+[`examples/agents/`](examples/agents/) — see the integration guide.
 
 ### 🪝 pre-commit hook
 
@@ -124,6 +129,8 @@ The hook runs at the `pre-push` stage by default (commit-based checks
 need commits); override `stages:` if you want it earlier.
 
 📖 Docs: [Manual](docs/manual.md) · [Integration guide](docs/integration.md)
+
+🧩 Per-product setup: [Install & invocation](docs/products.md)
 
 ## ✅ Checks
 
@@ -154,11 +161,11 @@ need commits); override `stages:` if you want it earlier.
 Every check reports `PASS / FAIL / WARN / UNKNOWN / SKIP`. `UNKNOWN` means
 "could not determine" and is never silently counted as a pass.
 
-## 🏯 Presets — 16 大门派，16 套门规
+## 🏯 Presets — 19 大门派，19 套门规
 
 Policy checks are **preset-gated**: with the generic preset, pawlish does
 not guess that your repo wants DCO or Verified. Every school has its
-own house rules — 16 大门派，16 套门规 — and there are 16 built-in
+own house rules — 19 大门派，19 套门规 — and there are 19 built-in
 presets (`pawlish --list-presets`, or `pawlish presets --json`). Each is
 a plain TOML file whose header cites first-hand sources and a
 `last_verified` date; unverified policy is left `off` with a note, never
@@ -168,6 +175,9 @@ adding `preset_data/<repo>.toml` — see
 
 | preset | legal | title grammar | AI mode | changelog | target | last_verified |
 |---|---|---|---|---|---|---|
+| `angular` | cla | conventional | none_unknown | bot_generated_do_not_write | main | 2026-12-19 |
+| `elasticsearch` | cla | free | none_unknown | bot_generated_do_not_write | main | 2026-12-19 |
+| `nextjs` | verified-signatures | free | none_unknown | none | canary | 2026-12-19 |
 | `cpython` | cla | gh_issue | optional | fragment | main | 2026-12-18 |
 | `django` | cla-optional | regex | required_section | none | main | 2026-12-18 |
 | `generic` | none | free | none_unknown | none | - | 2026-12-17 |
@@ -269,9 +279,10 @@ output before pasting it anywhere public.
   companion/generated). Label-gated checks need `--labels` and
   report UNKNOWN without it, never FAIL. Process gates (KIP/RFC/
   milestone) are reminders only — pawlish cannot verify them.
-- The GitHub Action has **not yet run on real GitHub** (local
-  simulation + YAML structure tests only).
-- **No AI review, no auto-fix, no red→green double-run, no GitLab** (yet).
+- The GitHub Action's dogfood job is verified on a real PR
+  (Ade-hale/pawlish#1, CI matrix + dogfood all green).
+- **No AI review, no auto-fix, no red→green double-run** (yet).
+  GitLab/Bitbucket/Azure/Forgejo run the same CLI; see examples.
   It checks branch state and proof freshness, nothing else.
 - CLA signing cannot be verified locally; the `cla` check is a reminder.
 

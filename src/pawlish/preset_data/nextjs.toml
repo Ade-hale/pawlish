@@ -1,0 +1,45 @@
+# vercel/next.js -- verified 2026-12-19:
+# https://github.com/vercel/next.js/blob/canary/contributing.md
+# https://github.com/vercel/next.js/blob/canary/contributing/core/developing.md
+# https://github.com/vercel/next.js/blob/canary/contributing/repository/pull-request-descriptions.md
+# Verified: all PRs target the canary branch; verified commit
+# signatures are required on protected branches (GPG/SSH/S/MIME key
+# on the GitHub account, commits must show Verified; a Signed-off-by
+# line is explicitly not enough); trivial PRs (typos/formatting) are
+# likely closed outside docs/; new features need a discussion
+# proposal accepted first; PR descriptions should explain the
+# purpose and link related issues, following the default template.
+# Inexpressible: external-contributor PR descriptions must be
+# human-written (no local check can judge that), template checklist
+# choice per change type (bug/feature/docs sections differ).
+# Unverified: commit/PR title grammar, CLA/DCO (none found in the
+# contributing docs), AI trailer policy, changelog form, draft and
+# size policy, license header rule. Left unconfigured.
+name = "nextjs"
+description = "Next.js: PRs target canary, verified commit signatures required, trivial PRs discouraged."
+last_verified = "2026-12-19"
+notes = "Local signature presence is not GitHub Verified; the signing key must be on your GitHub account."
+
+[checks]
+worktree = "warn"
+verified = "required"
+behind = "warn"
+conflicts = "required"
+secrets = "required"
+proof = "warn"
+
+[branch]
+target = "canary"
+severity = "warn"
+
+[pr_body]
+issue_link_mode = "warn"
+release_note = "none"
+severity = "warn"
+
+[ai]
+mode = "none_unknown"
+
+[process]
+design_gate = "proposal"
+trivial_pr = "discouraged"

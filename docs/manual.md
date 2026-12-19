@@ -1,7 +1,8 @@
 # Pawlish manual
 
 English · [中文](manual.zh-CN.md) · Integration:
-[English](integration.md) / [中文](integration.zh-CN.md)
+[English](integration.md) / [中文](integration.zh-CN.md) ·
+Per-product setup: [English](products.md) / [中文](products.zh-CN.md)
 
 Pawlish is a local, deterministic PR branch pre-flight checker plus
 a proof recorder that binds test evidence to a specific commit. It
@@ -15,6 +16,18 @@ first, each with a copyable fix.
 It only reports facts. It never commits, rebases, pushes, or
 rewrites history; it needs no token, no LLM, and no network by
 default.
+
+## Contents
+
+- [Quick start](#quick-start)
+- [Triggering, and per-product install & invocation](#triggering-and-per-product-install--invocation)
+- [Core concepts](#core-concepts)
+- [Commands](#commands)
+- [Workflows](#workflows)
+- [Presets](#presets)
+- [Writing a custom preset](#writing-a-custom-preset)
+- [Configuration governance](#configuration-governance)
+- [FAQ](#faq)
 
 ## Quick start
 
@@ -63,6 +76,71 @@ remains.
 Add `.pawlish/` to your repository's `.gitignore`: proof records
 live there and do not belong in version control (otherwise the
 worktree check will flag untracked files).
+
+## Triggering, and per-product install & invocation
+
+Pawlish triggers two ways: **manually** (you run the command) and
+**automatically after you wire it in** (CI, a hook, or an agent
+runs it at PR / push / workflow nodes). There is no daemon;
+nothing scans a repository you have not wired pawlish into, and
+outward actions (commenting, pushing) always go through a human.
+Each product installs and triggers differently — do not mix them
+up. Condensed table below; per-product install commands and
+removal steps live in [per-product setup](products.md).
+
+| Product | Install | Invocation / trigger | Config |
+|---|---|---|---|
+| CLI | From source, `pip install .` (not on PyPI yet) | Manual commands | Flags / custom preset TOML |
+| Claude Code | Plugin marketplace, one command | Agent self-checks before a PR, per skill | Bundled skill + `.mcp.json` |
+| Codex | Copy the `AGENTS.md` template + optional MCP | Agent self-checks before a PR | `AGENTS.md`, `~/.codex/config.toml` |
+| Cursor | Copy the `.mdc` rule + optional MCP | Loaded when the agent judges it relevant | `.cursor/rules/pawlish.mdc` |
+| GitHub Copilot | Copy instructions + optional MCP | Agent self-checks before a PR | `.github/muse-instructions.md` |
+| Windsurf | Copy the rule file | model_decision trigger | `.windsurf/rules/pawlish.md` |
+| Cline / Roo Code | Copy the rule file | Agent self-checks before a PR | `.clinerules/pawlish.md` or `.roo/rules/pawlish.md` |
+| QwenPaw | Not published yet (contest card draft) | Agent Card workflow, once published | Agent Card (AGENTS/SOUL) |
+| DSH | No dedicated package; CLI / generic skill | Manual, or agent per skill | Host skill directory |
+| Generic MCP host | Add `pawlish mcp` to host config | When the agent calls a tool | Host MCP config (e.g. `.mcp.json`) |
+| GitHub Actions | Copy the workflow example | On PR open / update | `.github/workflows/pawlish.yml` |
+| GitLab CI | Copy the CI snippet | MR pipeline | `.gitlab-ci.yml` |
+| Bitbucket | Copy the pipelines example | PR pipeline | `bitbucket-pipelines.yml` |
+| Azure DevOps | Copy the pipeline example | PR pipeline | `azure-pipelines.yml` |
+| Gitea / Forgejo | Copy the workflow example (installs CLI) | On PR open / update | `.forgejo/workflows/` or `.gitea/workflows/` |
+| pre-commit | Add the hook to `.pre-commit-config.yaml` | Before `git push` (pre-push) | `.pre-commit-config.yaml` |
+| Docker | Build the image locally (no public image) | Manual `docker run` | Mounted repo directory |
+
+> Easy to confuse: rule-file products (Codex/Cursor/Copilot/
+> Windsurf/Cline/Roo) share one contract but differ in path and
+> loading — templates live in `examples/agents/`; do not drop one
+> product's file into another's directory. Gitea/Forgejo have no
+> composite action to reference; the workflow installs the CLI.
+> MCP tools are read-only and deliberately omit `record`
+> (running commands stays in the agent's shell). DSH has no
+> dedicated package and cannot use the Claude Code plugin
+> command. pre-commit runs at pre-push by default, not on commit.
+
+Mainstream surfaces at a glance (details in the
+[integration guide](integration.md) and
+[per-product setup](products.md)):
+
+- **AGENTS.md / CLAUDE.md**: agent instructions at the repo
+  root; Codex/Cursor/Copilot/Windsurf/Cline/Roo read
+  `AGENTS.md`, Claude Code reads `CLAUDE.md`. Template:
+  `examples/agents/AGENTS-pawlish.md`.
+- **Claude Code plugin**: this repository is its own
+  marketplace; `/plugin marketplace add Ade-hale/pawlish`
+  installs skill + MCP config in one command.
+- **MCP server**: `pawlish mcp`, zero-dependency stdio
+  JSON-RPC, read-only tools `pawlish_check` /
+  `pawlish_presets` / `pawlish_proof`.
+- **CI output formats**: `--sarif` (SARIF 2.1.0, for GitHub
+  code scanning and similar ingestion), `--annotations`
+  (GitHub/Gitea/Forgejo workflow commands).
+- **Docker**: a `Dockerfile` is in the repo; build it yourself
+  and mount the repository read-only. No public image.
+
+Current status, stated plainly (2026-12-19): not on PyPI yet
+(`uvx`/`pipx` do not work yet), QwenPaw Agent Card not
+published yet, no public Docker image.
 
 ## Core concepts
 
@@ -144,9 +222,11 @@ pawlish check --preset hikaricp --title "fix: preserve filename" \
 | `--strict` | WARN/UNKNOWN also exit 1, for stricter CI gates |
 | `--json` | JSON output (shape below) |
 | `--markdown` | Markdown table, handy for PR comments and CI summaries |
+| `--sarif` | SARIF 2.1.0 findings (GitHub code scanning, GitLab/Azure ingestion) |
+| `--annotations` | GitHub/Gitea/Forgejo workflow-command annotations |
 
-`--json` and `--markdown` are mutually exclusive; neither means
-terminal text.
+`--json` / `--markdown` / `--sarif` / `--annotations` are
+mutually exclusive; none means terminal text.
 
 Which checks run depends on the preset. The usual suspects:
 `worktree` (uncommitted files), `dco` (`Signed-off-by` per
@@ -252,6 +332,36 @@ changelog form, target branch, verification date).
 `pawlish presets` and `pawlish list-presets` are equivalent; add
 `--json` for JSON.
 
+### `pawlish config validate`
+
+Validate one custom preset / config file without running checks:
+
+```bash
+pawlish config validate my-preset.toml          # human report
+pawlish config validate my-preset.toml --json   # machine report
+```
+
+Grading and exit codes: see
+[Configuration governance](#configuration-governance).
+
+### `pawlish mcp`
+
+Serve pawlish as an MCP server (stdio JSON-RPC, zero
+dependencies) for mainstream agent hosts:
+
+```bash
+pawlish mcp
+```
+
+Three read-only tools: `pawlish_check`, `pawlish_presets`,
+`pawlish_proof`. `record` is deliberately not exposed — running
+commands belongs in the agent's own shell, with human approval.
+Host config example (`.mcp.json`):
+
+```json
+{"mcpServers": {"pawlish": {"command": "pawlish", "args": ["mcp"]}}}
+```
+
 ### Exit codes
 
 | Command | 0 | 1 | 2 |
@@ -259,6 +369,8 @@ changelog form, target branch, verification date).
 | `check` | No FAIL (with `--strict`, WARN/UNKNOWN also give 1) | At least one FAIL | Usage/environment error (not a repo, base not found, broken preset, …) |
 | `record` | The recorded command's own exit code, passed through | Same | No command given, not a repo |
 | `proof` | Emitted | Aborted at preview | Usage error |
+| `config validate` | Valid (warnings may exist) | Errors found | Usage error |
+| `mcp` | Clean exit (host disconnect) | — | Usage error |
 
 ## Workflows
 
@@ -307,12 +419,15 @@ and list what was not tested.
 
 ## Presets
 
-16 built-in presets (`pawlish --list-presets` is the source of
+19 built-in presets (`pawlish --list-presets` is the source of
 truth):
 
 | Preset | For | Highlights |
 |---|---|---|
 | `generic` | Any repository | Branch-state checks only; assumes no policy |
+| `angular` | Angular | Google CLA, strict type(scope) grammar, scope whitelist |
+| `elasticsearch` | Elasticsearch | Elastic CLA, per-path Java license headers, bot-created changelog |
+| `nextjs` | Next.js | PRs target canary, verified signatures required |
 | `cpython` | CPython | PSF CLA, `gh-N` titles, NEWS fragments |
 | `django` | Django | AI disclosure exactly-one, `Fixed #ticket` titles |
 | `go` | Go | Google CLA, package-prefix titles, AI trailers forbidden |
@@ -370,6 +485,60 @@ verified stays off, with a note — do not invent rules. Full field
 reference: [`preset-schema.md`](preset-schema.md). Contributing a
 built-in preset: [`preset-contributing.md`](preset-contributing.md).
 
+## Configuration governance
+
+### How pawlish is triggered
+
+See [Triggering, and per-product install & invocation](#triggering-and-per-product-install--invocation):
+manual CLI, or automatic at PR / push / agent nodes once wired
+in; no daemon, outward actions go through a human.
+
+### What you may configure
+
+| Layer | Examples | Validation |
+|---|---|---|
+| Free | preset choice, custom preset policy, `--base`, `--strict`, output format (`--json` / `--markdown` / `--sarif` / `--annotations`), labels/title/body inputs | Bad values are a clean error (exit 2) |
+| With a reminder | turning a check `off`, section `severity = "off"`, downgrading `secrets` to `warn`, relaxing thresholds | Allowed, but `config validate` and check output warn so the relaxation is conscious |
+| Locked | see below | Rejected at load with an explicit error |
+
+### Locked safety boundaries (not configurable)
+
+- Preset-declared commands are **never auto-executed**; command
+  coverage only reads proof records. Record real runs with
+  `pawlish record`.
+- The GitHub Action is **read-only** and must run on
+  `pull_request`, never `pull_request_target` with a PR-head
+  checkout. There is no input to enable commenting or pushing.
+- **Secret findings cannot be silenced**: `checks.secrets` may be
+  `required` or `warn`, never `off`, and author exemptions cannot
+  exempt the secrets check.
+- **Proof cannot be fabricated**, and stale proof is always
+  marked STALE; freshness checking cannot be disabled.
+
+A config that tries to cross a locked boundary -- however spelled
+(`execute_commands`, `auto-execute`, `pull_request_target` as a
+trigger value, ...) -- is rejected when loaded, with the reason.
+
+### Validating a custom preset
+
+```bash
+pawlish config validate my-preset.toml          # human report
+pawlish config validate my-preset.toml --json   # machine report
+```
+
+Exit codes: 0 = valid (warnings may exist), 1 = errors, 2 = usage.
+Issues are graded: **error** (rejected at load: bad enum/regex/
+type, locked boundary), **warning** (runs, but relaxes something:
+unknown field, check turned off, secrets downgraded), **info**.
+Example:
+
+```text
+pawlish config validate bad.toml
+[✗] error   checks.secrets crosses a locked safety boundary: ...
+               fix: remove it; locked boundaries are not configurable
+result: INVALID (1 error, 0 warning)
+```
+
 ## FAQ
 
 **What about false positives?**
@@ -423,4 +592,5 @@ you gave it and writes `.pawlish/records.jsonl`; `proof` emits
 text. Committing, rebasing, and pushing stay your decisions.
 
 Wiring pawlish into CI, pre-commit, or an agent:
-[integration guide](integration.md).
+[integration guide](integration.md). Per-product setup:
+[install & invocation](products.md).

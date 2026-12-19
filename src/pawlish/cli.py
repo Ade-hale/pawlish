@@ -23,6 +23,74 @@ from .proof import emit_proof, record as do_record
 MARKS = {"PASS": "✓", "FAIL": "✗", "WARN": "!", "UNKNOWN": "?", "SKIP": "-"}
 
 
+def _sarif(results, preset_name):
+    """SARIF 2.1.0 log: FAIL=error, WARN/UNKNOWN=warning.
+
+    Checks are branch-level, not line-level, so results carry no
+    physical location; consumers that need one (GitHub code
+    scanning) still ingest the run, and the exit code remains the
+    gate. PASS/SKIP are omitted: SARIF reports findings.
+    """
+    levels = {"FAIL": "error", "WARN": "warning", "UNKNOWN": "warning"}
+    rules, seen, sarif_results = [], set(), []
+    for c in results:
+        if c.status not in levels:
+            continue
+        if c.name not in seen:
+            seen.add(c.name)
+            rules.append({
+                "id": c.name,
+                "name": c.name,
+                "shortDescription": {"text": "pawlish %s check" % c.name},
+                "defaultConfiguration": {"level": levels[c.status]},
+            })
+        message = c.detail + (("\nfix: %s" % c.fix) if c.fix else "")
+        sarif_results.append({
+            "ruleId": c.name,
+            "level": levels[c.status],
+            "message": {"text": message},
+            "partialFingerprints": {
+                "pawlishCheck": "%s/%s" % (preset_name, c.name)},
+            "properties": {"status": c.status, "preset": preset_name},
+        })
+    return {
+        "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+        "version": "2.1.0",
+        "runs": [{
+            "tool": {"driver": {
+                "name": "pawlish",
+                "version": "0.1.0",
+                "informationUri": "https://github.com/Ade-hale/pawlish",
+                "rules": rules,
+            }},
+            "results": sarif_results,
+        }],
+    }
+
+
+def _annotation_escape(text, prop=False):
+    text = text.replace("%", "%25").replace("\r", "%0D") \
+        .replace("\n", "%0A")
+    if prop:
+        text = text.replace(":", "%3A").replace(",", "%2C")
+    return text
+
+
+def _annotations(results):
+    """GitHub/Gitea/Forgejo workflow commands, one per finding."""
+    kinds = {"FAIL": "error", "WARN": "warning", "UNKNOWN": "warning"}
+    lines = []
+    for c in results:
+        if c.status not in kinds:
+            continue
+        message = c.detail + ((" fix: %s" % c.fix) if c.fix else "")
+        lines.append("::%s title=%s::%s" % (
+            kinds[c.status],
+            _annotation_escape("pawlish %s" % c.name, prop=True),
+            _annotation_escape(message)))
+    return lines
+
+
 def _overall(results, strict=False):
     statuses = [c.status for c in results]
     if "FAIL" in statuses:
@@ -235,6 +303,15 @@ def run_check(args):
             "checks": [c.as_dict() for c in results],
             "summary": counts, "result": overall,
         }, indent=2, ensure_ascii=False))
+    elif getattr(args, "sarif", False):
+        print(json.dumps(_sarif(results, preset.name),
+                         indent=2, ensure_ascii=False))
+    elif getattr(args, "annotations", False):
+        for line in _annotations(results):
+            print(line)
+        print("result: %s (%s)" % (
+            overall, ", ".join("%d %s" % (v, k.lower())
+                               for k, v in counts.items() if v)))
     elif args.markdown:
         print("## pawlish check (preset: %s, base: %s)\n"
               % (preset.name, base))
@@ -357,6 +434,12 @@ def main(argv=None):
     fmt = p.add_mutually_exclusive_group()
     fmt.add_argument("--json", action="store_true")
     fmt.add_argument("--markdown", action="store_true")
+    fmt.add_argument("--sarif", action="store_true",
+                     help="SARIF 2.1.0 findings (GitHub code scanning, "
+                          "GitLab/Azure SARIF ingestion)")
+    fmt.add_argument("--annotations", action="store_true",
+                     help="GitHub/Gitea/Forgejo workflow-command "
+                          "annotations")
     p.set_defaults(fn=run_check)
 
     p = sub.add_parser("record", help="run a test command and record proof")
@@ -373,6 +456,23 @@ def main(argv=None):
                    help="skip preview confirmation (still review it)")
     p.add_argument("--output", default=None)
     p.set_defaults(fn=run_proof)
+
+    p = sub.add_parser("mcp", help="serve pawlish as an MCP server "
+                                   "(stdio JSON-RPC)")
+    p.set_defaults(fn=lambda args: __import__(
+        "pawlish.mcp", fromlist=["serve"]).serve())
+
+    p = sub.add_parser("config", help="validate configuration")
+    config_sub = p.add_subparsers(dest="config_cmd", required=True)
+    pv = config_sub.add_parser(
+        "validate", help="validate a custom preset/config TOML "
+                         "against the schema and locked safety "
+                         "boundaries")
+    pv.add_argument("file", help="path to the preset TOML file")
+    pv.add_argument("--json", action="store_true")
+    pv.set_defaults(fn=lambda args: __import__(
+        "pawlish.configgov", fromlist=["run_config_validate"]
+    ).run_config_validate(args))
 
     p = sub.add_parser("presets", help="list built-in presets")
     p.add_argument("--json", action="store_true")

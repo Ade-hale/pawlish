@@ -329,6 +329,10 @@ class Preset:
         branch = data.get("branch") or {}
         self.base_branch = data.get("base_branch") or branch.get("target")
         self.source = source
+        # Locked safety boundaries (configgov) are enforced at load
+        # so every entry point inherits the same floor.
+        from .configgov import enforce_locked
+        enforce_locked(data, source)
         self.warnings = self._collect_warnings(data, source)
         self._validate_enums(data, source)
         self._validate_types(data, source)

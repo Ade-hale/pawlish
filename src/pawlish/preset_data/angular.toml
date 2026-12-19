@@ -1,0 +1,79 @@
+# angular/angular -- verified 2026-12-19:
+# https://github.com/angular/angular/blob/main/CONTRIBUTING.md
+# https://github.com/angular/angular/blob/main/contributing-docs/commit-message-guidelines.md
+# Verified: Google CLA required before PRs, commits authored with the
+# CLA email; PRs target main; commit header is
+# <type>(<scope>): <summary> with type in
+# build|ci|docs|feat|fix|perf|refactor|test (no chore), scope
+# optional but must be a supported package scope when present,
+# summary imperative/not capitalized/no trailing period; body
+# mandatory except docs commits and at least 20 chars when present;
+# release notes are generated from commit messages (no hand-written
+# changelog entry); major features need an issue/proposal first,
+# small features may go straight to PR.
+# Inexpressible: body-required-except-docs and the 20-char body
+# minimum (body_required therefore only WARNs), summary
+# capitalization after the colon (subject_lowercase checks the
+# first letter of the whole subject), revert: header form,
+# BREAKING CHANGE footer structure.
+# Unverified: PR template sections/checklist, AI policy, draft and
+# size policy, license header rule. Left unconfigured.
+name = "angular"
+description = "Angular: Google CLA, strict type(scope) commit grammar with scope whitelist, changelog generated from commits."
+last_verified = "2026-12-19"
+notes = "CLA must be signed with the commit author email; pawlish cannot verify it locally."
+
+[checks]
+worktree = "warn"
+behind = "warn"
+conflicts = "required"
+secrets = "required"
+proof = "warn"
+
+[legal]
+mode = "cla"
+cla_names = ["Google CLA"]
+email_must_match = true
+
+[title]
+grammar = "conventional"
+types = ["build", "ci", "docs", "feat", "fix", "perf", "refactor", "test"]
+scopes = ["animations", "benchpress", "common", "compiler",
+          "compiler-cli", "core", "dev-infra", "devtools",
+          "docs-infra", "elements", "forms", "http",
+          "language-service", "language-server", "localize",
+          "migrations", "platform-browser",
+          "platform-browser-dynamic", "platform-server", "router",
+          "service-worker", "upgrade", "vscode-extension", "zone.js"]
+no_trailing_period = true
+severity = "fail"
+
+[commits]
+grammar = "conventional"
+types = ["build", "ci", "docs", "feat", "fix", "perf", "refactor", "test"]
+scopes = ["animations", "benchpress", "common", "compiler",
+          "compiler-cli", "core", "dev-infra", "devtools",
+          "docs-infra", "elements", "forms", "http",
+          "language-service", "language-server", "localize",
+          "migrations", "platform-browser",
+          "platform-browser-dynamic", "platform-server", "router",
+          "service-worker", "upgrade", "vscode-extension", "zone.js"]
+no_trailing_period = true
+body_required = true
+body_wrap = 100
+severity = "warn"
+
+[branch]
+target = "main"
+severity = "warn"
+
+[pr_body]
+issue_link_mode = "warn"
+release_note = "bot_generated_do_not_write"
+severity = "warn"
+
+[ai]
+mode = "none_unknown"
+
+[process]
+design_gate = "proposal"
