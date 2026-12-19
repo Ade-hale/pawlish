@@ -1,0 +1,47 @@
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Run test suite
+        run: PYTHONPATH=src python3 -m unittest discover tests
+      - name: Build wheel and smoke-test the installed CLI
+        run: |
+          python3 -m pip wheel . -w /tmp/dist --no-deps
+          python3 -m pip install /tmp/dist/*.whl
+          pawlish --list-presets
+
+  # Dogfood: run our own read-only Action on every PR. This is also the
+  # real-GitHub verification of action.yml.
+  dogfood:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: ./
+        with:
+          preset: generic
+          base: origin/${{ github.base_ref }}
+          title: ${{ github.event.pull_request.title }}
+          strict: "false"
