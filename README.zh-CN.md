@@ -31,11 +31,11 @@ Pawlish 在开之前、你的机器上先挠一遍——挠干净了，PR 一把
 <p align="center">
   <img src="assets/terminal.svg" alt="pawlish check 真实输出：go preset 抓到被禁止的 AI trailer" width="92%">
   <br>
-  <sub>🐾 真实输出（折行、节选）：<code>go</code> preset 抓到 Go 明令禁止的 AI
+  <sub>真实输出（折行、节选）：<code>go</code> preset 抓到 Go 明令禁止的 AI
   co-author trailer——而 Kubernetes 恰恰要求填 AI 披露。每家门派，规矩相反。</sub>
 </p>
 
-## 🐾 怎么工作
+## ⚔️ 怎么工作
 
 ```mermaid
 flowchart LR

@@ -34,12 +34,12 @@ or rewrites anything.
 <p align="center">
   <img src="assets/terminal.svg" alt="Real pawlish check output: go preset flags a forbidden AI trailer" width="92%">
   <br>
-  <sub>🐾 Real output (wrapped, excerpted): the <code>go</code> preset catches an AI
+  <sub>Real output (wrapped, excerpted): the <code>go</code> preset catches an AI
   co-author trailer that Go forbids — the exact opposite of Kubernetes,
   which requires AI disclosure. Every house, its own rules.</sub>
 </p>
 
-## 🐾 How it works
+## ⚔️ How it works
 
 ```mermaid
 flowchart LR
