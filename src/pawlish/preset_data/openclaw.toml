@@ -1,0 +1,21 @@
+# Based on first-hand contribution experience (2026-12): review repeatedly
+# requires substantive proof of testing; issue linking expected.
+# DCO / Verified / title-format requirements: NOT verified -> off.
+name = "openclaw"
+description = "OpenClaw: proof-heavy review."
+last_verified = "2026-12-17"
+notes = "DCO/Verified/title policy unverified, left off. Proof freshness is the known gate."
+
+[checks]
+worktree = "warn"
+dco = "off"
+verified = "off"
+behind = "warn"
+conflicts = "required"
+secrets = "required"
+title = "off"
+template = "off"
+ai_disclosure = "off"
+issue_link = "warn"
+proof = "required"
+cla = "off"

@@ -1,0 +1,121 @@
+name: Pawlish · 一把过
+description: >-
+  Polish it before the bot pounces: deterministic PR branch pre-flight
+  check (DCO, Verified, behind, conflicts, secrets, title, template,
+  proof freshness) plus a Markdown summary. Read-only; never comments,
+  pushes, or executes PR code.
+author: Ade-hale
+branding:
+  icon: check-circle
+  color: green
+
+inputs:
+  preset:
+    description: Built-in preset name (run `pawlish --list-presets` for all 15)
+    required: false
+    default: generic
+  preset-file:
+    description: Path to a custom preset TOML in the checked-out repo
+    required: false
+    default: ""
+  base:
+    description: Base ref to compare against (default - preset base, else origin/HEAD)
+    required: false
+    default: ""
+  branch:
+    description: Branch/ref to check
+    required: false
+    default: HEAD
+  strict:
+    description: "true makes WARN/UNKNOWN fail the step too"
+    required: false
+    default: "false"
+  title:
+    description: Proposed PR title to check (pass github.event.pull_request.title via env in your workflow if desired)
+    required: false
+    default: ""
+  body-file:
+    description: Path to a file containing the proposed PR body
+    required: false
+    default: ""
+  base-max-age-days:
+    description: Remote base older than this many days is reported stale
+    required: false
+    default: "7"
+  python-version:
+    description: Python version for actions/setup-python
+    required: false
+    default: "3.12"
+
+outputs:
+  result:
+    description: Overall result - PASS, WARN, or FAIL
+    value: ${{ steps.check.outputs.result }}
+  exit-code:
+    description: pawlish check exit code (0 no FAIL, 1 FAIL, 2 usage error)
+    value: ${{ steps.check.outputs.exit-code }}
+  summary:
+    description: Markdown summary (also written to the job summary)
+    value: ${{ steps.check.outputs.summary }}
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: ${{ inputs.python-version }}
+
+    # Security notes:
+    # - Inputs reach the script only through env vars, never through
+    #   ${{ }} interpolation inside run:, so a hostile PR title/body
+    #   cannot inject shell commands.
+    # - pawlish only reads git state and files; it does not execute
+    #   code from the checked-out PR, comment, or push. It needs no
+    #   token and requests no write permission.
+    # - Callers must trigger on pull_request, never on the
+    #   privileged pull_request_target event with a PR-head checkout.
+    - name: Run pawlish check
+      id: check
+      shell: bash
+      env:
+        PAWLISH_ACTION_PATH: ${{ github.action_path }}
+        INPUT_PRESET: ${{ inputs.preset }}
+        INPUT_PRESET_FILE: ${{ inputs.preset-file }}
+        INPUT_BASE: ${{ inputs.base }}
+        INPUT_BRANCH: ${{ inputs.branch }}
+        INPUT_STRICT: ${{ inputs.strict }}
+        INPUT_TITLE: ${{ inputs.title }}
+        INPUT_BODY_FILE: ${{ inputs.body-file }}
+        INPUT_BASE_MAX_AGE_DAYS: ${{ inputs.base-max-age-days }}
+      run: |
+        set -uo pipefail
+        args=(check --markdown --branch "$INPUT_BRANCH"
+              --base-max-age-days "$INPUT_BASE_MAX_AGE_DAYS")
+        [ -n "$INPUT_PRESET" ] && args+=(--preset "$INPUT_PRESET")
+        [ -n "$INPUT_PRESET_FILE" ] && args+=(--preset-file "$INPUT_PRESET_FILE")
+        [ -n "$INPUT_BASE" ] && args+=(--base "$INPUT_BASE")
+        [ -n "$INPUT_TITLE" ] && args+=(--title "$INPUT_TITLE")
+        [ -n "$INPUT_BODY_FILE" ] && args+=(--body-file "$INPUT_BODY_FILE")
+        [ "$INPUT_STRICT" = "true" ] && args+=(--strict)
+        summary_file="$(mktemp)"
+        set +e
+        PYTHONPATH="$PAWLISH_ACTION_PATH/src" \
+          python3 -m pawlish "${args[@]}" > "$summary_file" 2>&1
+        code=$?
+        set -e
+        cat "$summary_file"
+        if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+          cat "$summary_file" >> "$GITHUB_STEP_SUMMARY"
+        fi
+        result="$(grep -o 'result: \*\*[A-Z]*\*\*' "$summary_file" \
+          | tail -1 | sed 's/result: \*\*//; s/\*\*//')"
+        [ -z "$result" ] && result="FAIL"
+        {
+          echo "result=$result"
+          echo "exit-code=$code"
+          echo "summary<<PAWLISH_EOF"
+          cat "$summary_file"
+          echo "PAWLISH_EOF"
+        } >> "$GITHUB_OUTPUT"
+        exit "$code"

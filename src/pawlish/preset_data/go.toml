@@ -1,0 +1,78 @@
+# golang/go -- verified 2026-12-18: CONTRIBUTING.md, codereview.cfg,
+# api/README, doc/README.md, LICENSE, go.dev/doc/contribute,
+# go.dev/wiki/GerritBot, go.dev/blog/llm-era (2026-12-14).
+# Verified: Google CLA, git email must match the CLA/Gerrit account,
+# "pkg: lowercase imperative" title, final message = PR title+body
+# (commit messages discarded), Fixes/Updates/For only (Close/Resolves
+# banned), Signed-off-by/Co-authored-by/Assisted-by forbidden, no AI
+# disclosure requirement but AI co-author banned, api/next + doc/next
+# pairing, api/go1*.txt frozen, BSD header with year, target master.
+# Unverified / not expressible: numeric title length limit, body wrap
+# 72 vs wiki ~76 (72 used), Markdown ban in body, Change-Id (Gerrit
+# path), proposal/freeze state, size/label system. No PR template file.
+name = "go"
+description = "Go: Google CLA, pkg: title, final message is PR title+body, AI trailers forbidden."
+last_verified = "2026-12-18"
+notes = "Gerrit +2/Hold/proposal state are maintainer-side; pawlish only reminds."
+
+[checks]
+worktree = "warn"
+behind = "warn"
+conflicts = "required"
+secrets = "required"
+proof = "warn"
+
+[legal]
+mode = "cla"
+cla_names = ["Google CLA"]
+cla_url = "https://cla.developers.google.com/"
+email_must_match = true
+forbidden_trailers = ["Signed-off-by", "Co-authored-by", "Assisted-by"]
+license_header = "warn"
+license_header_extensions = [".go"]
+license_header_template = "Copyright {year} The Go Authors"
+
+[title]
+grammar = "package_prefix"
+no_trailing_period = true
+severity = "warn"
+
+[commits]
+final_message_source = "pr_title_body"
+history_strategy = "single_commit"
+body_wrap = 72
+severity = "warn"
+
+[branch]
+target = "master"
+severity = "warn"
+
+[pr_body]
+issue_link_mode = "required"
+issue_verbs_allowed = ["Fixes", "Updates", "For"]
+issue_verbs_forbidden = ["Close", "Closes", "Resolves"]
+release_note = "none"
+severity = "warn"
+
+[[companion]]
+label = "new API needs api/next + doc/next"
+when_globs = ["api/next/*.txt"]
+require_globs = ["doc/next/**/*.md"]
+severity = "warn"
+
+[path_rules]
+frozen_paths = ["api/go1*.txt"]
+severity = "warn"
+
+[[commands]]
+name = "test"
+command = "go test ./..."
+when_globs = ["**/*.go"]
+
+[ai]
+mode = "forbidden_trailer"
+autonomous_forbidden = true
+severity = "fail"
+
+[process]
+design_gate = "proposal"

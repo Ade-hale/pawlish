@@ -1,0 +1,20 @@
+# Based on first-hand experience (2026-12): DCO Signed-off-by is required.
+# Title format / AI disclosure / Verified: NOT verified -> off.
+name = "spring-ai"
+description = "Spring AI: DCO sign-off required."
+last_verified = "2026-12-17"
+notes = "Only the DCO requirement is first-hand verified; rest unverified."
+
+[checks]
+worktree = "warn"
+dco = "required"
+verified = "off"
+behind = "warn"
+conflicts = "required"
+secrets = "required"
+title = "off"
+template = "off"
+ai_disclosure = "off"
+issue_link = "warn"
+proof = "warn"
+cla = "off"

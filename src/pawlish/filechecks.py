@@ -1,0 +1,392 @@
+"""Schema-v2 file-obligation checks (M4): companion files, generated
+pairs, forbidden/frozen paths, lockfile sync, test pairing, license
+headers, command proof coverage, PR size, media evidence, breaking
+change cross-check, process reminders.
+
+All heuristic checks default to WARN. command_coverage NEVER executes
+preset commands -- it only reads .pawlish/records.jsonl. A preset is
+untrusted input from a repository; executing it would be a supply-chain
+hole in a tool whose whole point is pre-PR safety.
+"""
+import os
+import re
+
+from .checks import Check, _body_headings, _normalize_heading
+from .gitutil import diff_stats, head_sha, match_any
+from .messages import _issues_check
+from .proof import load_records
+
+TEST_PATH = re.compile(
+    r"(?i)(^|/)(tests?|__tests__|fixtures?|testdata|spec|e2e)(/|$)"
+    r"|\.(test|spec)([.-][a-z]+)?\.[a-z]+$|_test\.[a-z]+$|test_[^/]+$")
+CODE_EXT = (".py", ".js", ".ts", ".tsx", ".jsx", ".go", ".java", ".rs",
+            ".c", ".cc", ".cpp", ".h", ".rb", ".php", ".swift", ".kt",
+            ".scala", ".cs")
+
+
+def _entry_status(preset, check, section, entry=None, default="warn"):
+    if entry and entry.get("severity"):
+        sev = entry["severity"]
+        return None if sev == "off" else ("FAIL" if sev in
+                                           ("fail", "required") else "WARN")
+    return preset.status_for(check, section=section, default=default)
+
+
+def check_companion(preset, changed, body=None):
+    entries = preset.table_array("companion")
+    if not entries:
+        return Check("companion", "SKIP", "no companion rules configured")
+    paths = list(changed)
+    issues, status = [], "WARN"
+    for entry in entries:
+        when = entry.get("when_globs", []) or []
+        if not any(match_any(p, when) for p in paths):
+            continue
+        require = entry.get("require_globs", []) or []
+        satisfied = any(match_any(p, require) for p in paths)
+        link = entry.get("require_body_link")
+        if not satisfied and link and body and re.search(link, body):
+            satisfied = True
+        if not satisfied:
+            sev = _entry_status(preset, "companion", None, entry)
+            if sev is None:
+                continue
+            if sev == "FAIL":
+                status = "FAIL"
+            issues.append("%s: changed %s but none of %s changed%s"
+                          % (entry.get("label") or "companion",
+                             ", ".join(p for p in paths
+                                       if match_any(p, when))[:80],
+                             require,
+                             " and no body link matches %r" % link
+                             if link else ""))
+    return _issues_check("companion", status, issues,
+                         "companion file obligations satisfied",
+                         "add the companion change (or link it in the body)")
+
+
+def check_generated(preset, changed):
+    entries = preset.table_array("generated")
+    if not entries:
+        return Check("generated", "SKIP", "no generated-pair rules")
+    paths = list(changed)
+    issues, status = [], "WARN"
+    for entry in entries:
+        source = entry.get("source_globs", []) or []
+        generated = entry.get("generated_globs", []) or []
+        src_hit = [p for p in paths if match_any(p, source)]
+        gen_hit = [p for p in paths if match_any(p, generated)]
+        sev = _entry_status(preset, "generated", None, entry)
+        if sev is None:
+            continue
+        if sev == "FAIL":
+            status = "FAIL"
+        regen = entry.get("regen_command")
+        hint = ("; run `%s` and include the output" % regen) if regen else ""
+        if src_hit and not gen_hit:
+            issues.append("source changed (%s) but generated output %s "
+                          "did not%s" % (", ".join(src_hit[:3]), generated,
+                                         hint))
+        elif gen_hit and not src_hit:
+            issues.append("generated file edited directly (%s) without "
+                          "its source %s; hand edits will be overwritten%s"
+                          % (", ".join(gen_hit[:3]), source, hint))
+    return _issues_check("generated", status, issues,
+                         "generated/source pairs are in sync",
+                         "regenerate instead of hand-editing generated files")
+
+
+def check_path_rules(preset, changed):
+    cfg = preset.section("path_rules")
+    status = preset.status_for("path_rules", section="path_rules")
+    if status is None:
+        return Check("path_rules", "SKIP", "disabled by preset")
+    paths = list(changed)
+    issues = []
+    for path in paths:
+        if match_any(path, cfg.get("forbidden_paths", []) or []):
+            issues.append("forbidden path changed: %s" % path)
+        if match_any(path, cfg.get("frozen_paths", []) or []):
+            issues.append("frozen path changed: %s (released API/history "
+                          "must not be edited)" % path)
+    # lockfile pairs: manifest without lock (or vice versa)
+    pairs = list(cfg.get("lockfile_pairs", []) or [])
+    for entry in preset.table_array("lockfile"):
+        if entry.get("manifest") and entry.get("lockfile"):
+            pairs.append([entry["manifest"], entry["lockfile"]])
+    for pair in pairs:
+        if not (isinstance(pair, (list, tuple)) and len(pair) == 2):
+            continue
+        a, b = pair
+        a_hit = any(match_any(p, [a]) for p in paths)
+        b_hit = any(match_any(p, [b]) for p in paths)
+        if a_hit != b_hit:
+            issues.append("lockfile out of sync: %s changed but %s did "
+                          "not (or vice versa)" % (a, b))
+    # test pairing (heuristic, WARN unless preset says required)
+    pairing = cfg.get("test_pairing", "off")
+    if pairing != "off":
+        source_globs = cfg.get("source_globs") or \
+            ["**/*" + ext for ext in CODE_EXT]
+        code = [p for p in paths if match_any(p, source_globs)
+                and not TEST_PATH.search(p)]
+        tests = [p for p in paths if TEST_PATH.search(p)
+                 or match_any(p, cfg.get("test_globs", []) or [])]
+        if code and not tests:
+            issues.append("code changed (%s) with no test change; repos "
+                          "bounce untested changes" % ", ".join(code[:3]))
+            if pairing == "required":
+                status = "FAIL"
+    return _issues_check("path_rules", status, issues,
+                         "path rules OK (forbidden/frozen/lockfile/tests)",
+                         "fix the path issues listed above")
+
+
+def _header_matches(head, template):
+    if template:
+        pattern = re.escape(template).replace(
+            re.escape("{year}"), r"\d{4}(?:\s*[-–]\s*\d{4})?")
+        return bool(re.search(pattern, head, re.I))
+    return bool(re.search(r"(?i)copyright|spdx-license-identifier|"
+                          r"licensed under", head))
+
+
+def check_license_header(preset, repo, changed):
+    legal = preset.section("legal")
+    entries = preset.table_array("license_header")
+    mode = legal.get("license_header", "off")
+    if mode == "off" and not entries:
+        return Check("license_header", "SKIP",
+                     "no license-header rule configured")
+    status = preset.status_for("license_header", section="legal",
+                               default="warn" if mode == "warn" else "fail")
+    if status is None:
+        return Check("license_header", "SKIP", "disabled by preset")
+    rules = []
+    if mode != "off":
+        rules.append({
+            "paths": legal.get("license_header_paths") or ["**/*"],
+            "extensions": legal.get("license_header_extensions") or [],
+            "template": legal.get("license_header_template"),
+        })
+    rules += entries
+    issues = []
+    for path, change in sorted(changed.items()):
+        if change != "A":
+            continue  # only new files; old files keep their header/year
+        for rule in rules:
+            exts = rule.get("extensions") or []
+            if exts and not any(path.endswith(e) for e in exts):
+                continue
+            if not match_any(path, rule.get("paths") or ["**/*"]):
+                continue
+            full = os.path.join(repo, path)
+            try:
+                with open(full, encoding="utf-8", errors="replace") as fh:
+                    head = "".join(fh.readline() for _ in range(30))
+            except OSError:
+                continue
+            if not _header_matches(head, rule.get("template")):
+                issues.append("new file %s lacks the required license/"
+                              "copyright header" % path)
+            break
+    return _issues_check("license_header", status, issues,
+                         "new files carry the required license header",
+                         "add the repo license header to new files")
+
+
+def check_command_coverage(preset, repo, branch, changed):
+    """Verify preset-declared commands were recorded at HEAD.
+    NEVER executes them: a preset is untrusted repository input."""
+    entries = preset.table_array("commands")
+    if not entries:
+        return Check("command_coverage", "SKIP",
+                     "no preset commands declared")
+    status = preset.status_for("command_coverage", default="warn")
+    if status is None:
+        return Check("command_coverage", "SKIP", "disabled by preset")
+    paths = list(changed)
+    records = load_records(repo)
+    head = head_sha(repo, branch)
+    issues = []
+    for entry in entries:
+        when = entry.get("when_globs", []) or []
+        if when and not any(match_any(p, when) for p in paths):
+            continue
+        command = entry.get("command") or entry.get("name") or ""
+        name = entry.get("name") or command
+        match = None
+        for rec in records:
+            recorded = rec.get("command", "")
+            if recorded == command or command in recorded or \
+                    rec.get("label") == name:
+                match = rec  # keep latest
+        if match is None:
+            issues.append("no recorded proof for %r (%s); run it via "
+                          "pawlish record so the proof is bound to HEAD"
+                          % (name, command))
+        elif head and match.get("head") != head:
+            issues.append("recorded %r is stale (at %s, HEAD %s); re-run"
+                          % (name, (match.get("head") or "?")[:7],
+                             head[:7]))
+        elif match.get("exit_code") not in (0, None):
+            issues.append("recorded %r failed (exit %s)"
+                          % (name, match.get("exit_code")))
+    return _issues_check(
+        "command_coverage", status, issues,
+        "all preset commands have fresh recorded proof at HEAD "
+        "(pawlish only reads records; it never executes preset commands)",
+        "pawlish record -- <command> for each missing/stale command")
+
+
+def check_pr_size(preset, repo, merge_base, branch, changed,
+                  commit_count):
+    cfg = preset.section("process")
+    status = preset.status_for("pr_size", section="process", default="warn")
+    if status is None:
+        return Check("pr_size", "SKIP", "disabled by preset")
+    files, added, deleted = diff_stats(repo, merge_base, branch)
+    lines = added + deleted
+    issues = []
+    warn_lines = cfg.get("size_warn_lines")
+    fail_lines = cfg.get("size_fail_lines")
+    warn_files = cfg.get("size_warn_files")
+    fail_files = cfg.get("size_fail_files")
+    if fail_lines and lines > int(fail_lines):
+        issues.append("PR is %d changed lines (repo limit %d); split it"
+                      % (lines, int(fail_lines)))
+        status = "FAIL"
+    elif warn_lines and lines > int(warn_lines):
+        issues.append("PR is %d changed lines (warn over %d); large PRs "
+                      "get bounced or stall in review"
+                      % (lines, int(warn_lines)))
+    if fail_files and files > int(fail_files):
+        issues.append("PR touches %d files (repo limit %d)"
+                      % (files, int(fail_files)))
+        status = "FAIL"
+    elif warn_files and files > int(warn_files):
+        issues.append("PR touches %d files (warn over %d)"
+                      % (files, int(warn_files)))
+    stack_max = cfg.get("stack_max")
+    if stack_max is not None and commit_count > int(stack_max):
+        issues.append("stack of %d commits exceeds repo max %d"
+                      % (commit_count, int(stack_max)))
+    scope_dirs = cfg.get("scope_warn_dirs")
+    if scope_dirs:
+        tops = {p.split("/")[0] for p in changed}
+        if len(tops) > int(scope_dirs):
+            issues.append("PR spans %d top-level directories (%s); "
+                          "single-scope PRs review faster"
+                          % (len(tops), ", ".join(sorted(tops)[:6])))
+    if cfg.get("trivial_pr") == "discouraged":
+        trivial_max = int(cfg.get("trivial_max_lines") or 5)
+        if 0 < lines <= trivial_max and files <= 2:
+            issues.append("trivial-size change (%d lines); this repo "
+                          "discourages trivial/typo-only PRs and may "
+                          "close it" % lines)
+    return _issues_check(
+        "pr_size", status, issues,
+        "PR size OK (%d files, +%d/-%d lines, %d commits)"
+        % (files, added, deleted, commit_count),
+        "split the PR or add a review guide for large changes")
+
+
+def check_media_evidence(preset, changed, body):
+    cfg = preset.section("pr_body")
+    globs = cfg.get("screenshots_when_globs", []) or []
+    if not globs:
+        return Check("media_evidence", "SKIP",
+                     "no screenshot rule configured")
+    status = preset.status_for("media_evidence", section="pr_body",
+                               default="warn")
+    if status is None:
+        return Check("media_evidence", "SKIP", "disabled by preset")
+    hits = [p for p in changed if match_any(p, globs)]
+    if not hits:
+        return Check("media_evidence", "PASS",
+                     "no UI paths changed; no screenshot needed")
+    if body is None:
+        return Check("media_evidence", "UNKNOWN",
+                     "UI paths changed (%s) but no PR body supplied"
+                     % ", ".join(hits[:3]),
+                     "pawlish check --body-file pr-body.md")
+    images = re.findall(r"!\[[^\]]*\]\([^)]+\)|<img\s|"
+                        r"https?://\S+\.(?:png|jpe?g|gif|webp|mp4|mov)",
+                        body, re.I)
+    variants = cfg.get("screenshot_variants", []) or []
+    issues = []
+    if not images:
+        issues.append("UI change (%s) with no screenshot/video in body"
+                      % ", ".join(hits[:3]))
+    for variant in variants:
+        if variant.lower() not in body.lower():
+            issues.append("missing %s-mode screenshot (repo wants %s)"
+                          % (variant, "/".join(variants)))
+    if variants and images and len(images) < len(variants):
+        issues.append("only %d image(s) for %d required variants (%s)"
+                      % (len(images), len(variants), "/".join(variants)))
+    return _issues_check("media_evidence", status, issues,
+                         "UI change carries screenshot evidence",
+                         "attach before/after screenshots to the PR body")
+
+
+def check_breaking_change(preset, changed, title, body, commits):
+    cfg = preset.section("pr_body")
+    process = preset.section("process")
+    path_cfg = preset.section("path_rules")
+    api_globs = (cfg.get("api_globs") or process.get("breaking_api_globs")
+                 or path_cfg.get("api_globs") or [])
+    status = preset.status_for("breaking_change", section="pr_body",
+                               default="warn")
+    if status is None:
+        return Check("breaking_change", "SKIP", "disabled by preset")
+    title_breaking = bool(title and re.match(
+        r"^[A-Za-z]+(\([^)]+\))?!:", title.strip()))
+    footer = any("BREAKING CHANGE:" in c["body"] or
+                 "BREAKING-CHANGE:" in c["body"] for c in commits or [])
+    section = bool(body) and "breaking changes" in _body_headings(body)
+    declared = footer or section
+    api_hit = [p for p in changed if match_any(p, api_globs)]
+    issues = []
+    if title_breaking and not declared:
+        issues.append("title marks breaking (!) but no BREAKING CHANGE "
+                      "footer or breaking-changes section explains it")
+    if api_hit and cfg.get("breaking_section_required_when_api_changed") \
+            and not declared:
+        issues.append("public API paths changed (%s) with no breaking-"
+                      "change declaration; state compatibility impact"
+                      % ", ".join(api_hit[:3]))
+    if not issues and not (api_hit or title_breaking):
+        return Check("breaking_change", "SKIP",
+                     "no API/breaking signal in this change")
+    return _issues_check("breaking_change", status, issues,
+                         "breaking-change impact is declared",
+                         "add BREAKING CHANGE footer/section or state "
+                         "that the change is compatible")
+
+
+def check_process_reminders(preset, changed, commit_count, title=None):
+    cfg = preset.section("process")
+    status = preset.status_for("process_reminders", section="process",
+                               default="warn")
+    if status is None:
+        return Check("process_reminders", "SKIP", "disabled by preset")
+    notes = []
+    gate = cfg.get("design_gate", "none")
+    if gate != "none":
+        notes.append("design gate: %s must precede this PR (pawlish "
+                     "cannot verify it locally; missing it can mean "
+                     "automatic close)" % gate)
+    if cfg.get("draft_policy") == "forbidden":
+        notes.append("repo forbids Draft PRs; open ready-for-review only")
+    elif cfg.get("draft_policy") == "no_triage":
+        notes.append("draft PRs are not triaged in this repo")
+    labels = cfg.get("labels_suggest", []) or []
+    if labels:
+        notes.append("suggested labels: %s" % ", ".join(labels))
+    if not notes:
+        return Check("process_reminders", "SKIP",
+                     "no process reminders configured")
+    # Reminders are WARN at most: they are not locally decidable facts.
+    return Check("process_reminders", "WARN", "; ".join(notes),
+                 "confirm the process prerequisites before opening")

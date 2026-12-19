@@ -1,0 +1,80 @@
+# python/cpython -- verified 2026-12-18: .github/PULL_REQUEST_TEMPLATE.md,
+# devguide pull-request-lifecycle / ai-tools / labels, blurb sections.
+# Verified: PSF CLA once, bot checks all commit author emails,
+# title gh-NNNNNN: Summary, squash merge + no force-push during PR,
+# Co-authored-by explicitly allowed, NEWS fragment gate with skip-news
+# label, AI disclosure appreciated not required, easy issues ban AI,
+# target main first. License header optional (adding years gets PRs
+# closed) -- deliberately not configured.
+# Unverified: NEWS gate bot implementation, PEP gate detail, draft
+# convention, make regen-all current target.
+name = "cpython"
+description = "CPython: PSF CLA, gh-N title, NEWS fragment, squash merge."
+last_verified = "2026-12-18"
+notes = "CLA bot and skip-news/skip-issue labels are platform-side; easy-issue AI ban needs the label."
+
+[checks]
+worktree = "warn"
+behind = "warn"
+conflicts = "required"
+secrets = "required"
+proof = "warn"
+
+[legal]
+mode = "cla"
+cla_names = ["PSF Contributor Agreement"]
+email_must_match = true
+
+[title]
+grammar = "gh_issue"
+severity = "warn"
+
+[commits]
+grammar = "imperative_no_prefix"
+no_trailing_period = true
+merge_commits = "warn"
+forbid_fixup = false
+history_strategy = "incremental"
+severity = "warn"
+
+[branch]
+target = "main"
+severity = "warn"
+
+[pr_body]
+issue_link_mode = "none"
+release_note = "fragment"
+fragment_exempt_globs = ["Doc/**", "Lib/test/**", "**/test_*.py"]
+fragment_exempt_labels = ["skip news"]
+forbid_changelog_paths = ["CHANGELOG.md"]
+severity = "fail"
+
+[[fragments]]
+dir = "Misc/NEWS.d/next"
+pattern = '^(?:[^/]+)/\d{4}-\d{2}-\d{2}-\d{2}-\d{2}-\d{2}\.gh-issue-(\d+)\.[^/]+\.rst$'
+sections = ["Security", "Core and Builtins", "Library", "Documentation", "Tests", "Build", "Windows", "macOS", "iOS", "Android", "FreeBSD", "WASI", "Emscripten", "Unsupported platforms", "IDLE", "Tools/Demos", "C API"]
+issue_must_match = true
+
+[[generated]]
+source_globs = ["**/*.c"]
+generated_globs = ["**/clinic/*.h"]
+regen_command = "make clinic"
+severity = "warn"
+
+[[commands]]
+name = "patchcheck"
+command = "make patchcheck"
+when_globs = ["**/*.py", "**/*.c"]
+
+[[commands]]
+name = "test"
+command = "./python -m test"
+when_globs = ["**/*.py", "**/*.c"]
+
+[ai]
+mode = "optional"
+autonomous_forbidden = false
+severity = "warn"
+
+[process]
+design_gate = "issue_first"

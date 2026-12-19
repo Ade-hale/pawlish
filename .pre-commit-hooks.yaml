@@ -1,0 +1,14 @@
+- id: pawlish
+  name: pawlish (PR branch pre-flight check)
+  description: >-
+    Deterministic branch-state checks before you open a PR: DCO,
+    Verified, behind base, merge conflicts, leaked secrets, title,
+    template, proof freshness. Read-only; never commits or pushes.
+  entry: pawlish check
+  language: python
+  pass_filenames: false
+  always_run: true
+  # pre-push is the natural stage: commit-based checks need commits.
+  # Override with `stages: [pre-commit]` if you really want it earlier
+  # (the worktree check will WARN about uncommitted files).
+  stages: [pre-push]

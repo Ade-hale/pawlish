@@ -1,0 +1,81 @@
+# nodejs/node -- verified 2026-12-18: CONTRIBUTING.md,
+# doc/contributing/{pull-requests,ai-guidelines,large-pull-requests}.md,
+# .github/PULL_REQUEST_TEMPLATE.md (all comments), commit-lint workflow.
+# Verified: DCO 1.1 per commit (bot/deps/release/backport exempt --
+# not expressible), subsystem: lowercase imperative subject <=72
+# (<=50 preferred), body wrap 72, Fixes:/Refs: full URL in PR body
+# (landing adds trailers; Closes:/Resolved: accepted, recorded as
+# Fixes:), rebase not merge, no squash during review, AI should
+# disclose + no automated PRs + no AI on good first issues, large PR
+# >5000 net lines needs review guide + 2 TSC (identity part not
+# expressible), target main.
+# Unverified: PR title grammar (only first commit is linted),
+# license header rule, subsystem vocabulary (external repo, will drift).
+name = "node"
+description = "Node.js: DCO per commit, subsystem: subject, Fixes: URL in body, AI should disclose."
+last_verified = "2026-12-18"
+notes = "Open-PR caps, 48h wait and TSC approvals are platform/maintainer-side."
+
+[checks]
+worktree = "warn"
+dco = "required"
+behind = "warn"
+conflicts = "required"
+secrets = "required"
+proof = "warn"
+
+[legal]
+mode = "dco"
+required_trailers = ["Signed-off-by"]
+
+[title]
+grammar = "subsystem_prefix"
+max_length = 72
+subject_lowercase = true
+severity = "warn"
+
+[commits]
+grammar = "subsystem_prefix"
+max_subject_length = 72
+subject_lowercase = true
+body_wrap = 72
+merge_commits = "warn"
+forbid_fixup = false
+history_strategy = "incremental"
+severity = "warn"
+
+[branch]
+target = "main"
+severity = "warn"
+
+[pr_body]
+issue_link_mode = "required"
+issue_verbs_allowed = ["Fixes", "Refs", "Closes", "Resolved"]
+issue_ref_location = "body_only"
+release_note = "none"
+severity = "warn"
+
+[path_rules]
+test_pairing = "warn"
+source_globs = ["lib/**", "src/**"]
+test_globs = ["test/**"]
+severity = "warn"
+
+[[commands]]
+name = "lint"
+command = "make lint"
+when_globs = ["lib/**", "src/**"]
+
+[[commands]]
+name = "test"
+command = "make -j4 test"
+when_globs = ["lib/**", "src/**", "test/**"]
+
+[ai]
+mode = "should_disclose"
+autonomous_forbidden = true
+severity = "warn"
+
+[process]
+design_gate = "issue_first"
+size_warn_lines = 5000

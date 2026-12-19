@@ -1,0 +1,67 @@
+# django/django -- verified 2026-12-18: .github/pull_request_template.md,
+# scripts/pr_quality/check_pr.py + workflows, docs/internals/contributing/
+# {submitting-patches,working-with-git,committing-code}.txt, DSF CLA page.
+# Verified: AI disclosure exactly-one checkbox, >=5 words only when AI used
+# (plus Branch description >=5 words), checklist first 5 of 9 bot-enforced
+# (rest if-applicable -- not expressible, so checklist_must_check stays off),
+# target main, commit "Fixed #xxxxx -- Past tense." (Refs when not closing),
+# 72-col soft limit, DSF CLA optional, release notes are file entries in
+# docs/releases/A.B.txt, trivial PRs may skip the Trac ticket (<80 lines).
+# Conflicts with earlier survey: checklist is NOT all-checked; trivial is
+# NOT rejected. Unverified: draft policy, labels/commands, generated rules.
+name = "django"
+description = "Django: AI disclosure exactly-one, Fixed #ticket commit style, Trac ticket gate."
+last_verified = "2026-12-18"
+notes = "Trac stage/assigned state and author-history exemptions are external; DSF CLA is optional."
+
+[checks]
+worktree = "warn"
+behind = "warn"
+conflicts = "required"
+secrets = "required"
+proof = "warn"
+media_evidence = "warn"
+
+[legal]
+mode = "none"
+cla_names = ["Django Software Foundation CLA (optional)"]
+cla_url = "https://www.djangoproject.com/foundation/cla/"
+
+[title]
+grammar = "regex"
+regex = '^(Fixed|Refs) #[0-9]+ -- .+\.$'
+max_length = 72
+severity = "warn"
+
+[commits]
+grammar = "regex"
+regex = '^(\[[0-9.]+\] )?(Fixed|Refs) #[0-9]+ -- .+\.$'
+max_subject_length = 72
+body_wrap = 72
+forbid_fixup = false
+severity = "warn"
+
+[branch]
+target = "main"
+severity = "warn"
+
+[pr_body]
+required_sections = ["Trac ticket number", "Branch description", "AI Assistance Disclosure (REQUIRED)", "Checklist"]
+exactly_one_groups = ["AI Assistance Disclosure (REQUIRED)"]
+min_description_words = 5
+issue_link_mode = "warn"
+release_note = "none"
+screenshots_when_globs = ["django/contrib/admin/**", "**/*.css", "**/*.js"]
+screenshot_variants = ["light", "dark"]
+severity = "fail"
+
+[ai]
+mode = "required_section"
+section_name = "AI Assistance Disclosure (REQUIRED)"
+min_description_words = 5
+autonomous_forbidden = true
+severity = "fail"
+
+[process]
+design_gate = "issue_first"
+trivial_pr = "allow"

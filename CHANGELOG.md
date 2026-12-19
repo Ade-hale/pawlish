@@ -1,0 +1,54 @@
+# Changelog
+
+All notable changes to Pawlish （一把过） are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [0.1.0] - 2026-12-18
+
+First public release. Pawlish — *paw* + *polish*, 中文名「一把过」:
+polish it before the bot pounces.
+
+### Added
+
+- Deterministic, local, zero-dependency branch pre-flight checks
+  (Python ≥ 3.10): worktree state, DCO sign-off, Verified signatures,
+  behind-base, merge conflicts via `git merge-tree`, streaming secret
+  scan, proof freshness.
+- Commit-message grammar engine with 12 styles (Conventional Commits,
+  package/subsystem/area prefixes, `gh-N`, Jira, bracket tags, imperative
+  no-prefix, regex, free, …), trailer requirements and bans, merge/fixup
+  detection, and final-message synthesis checks.
+- AI-policy modes with correct polarity, including
+  `forbidden_trailer` (report the trailer, never the missing disclosure)
+  and `none_unknown` (never report).
+- PR body semantics: checklist completion, exactly-one groups,
+  placeholder residue, forbidden sections, required bot commands with
+  legal values, issue-link modes.
+- Changelog/release-note forms: body section, label, fenced block,
+  changelog block, fragment files, changie, changeset, and
+  bot-generated-do-not-write.
+- File obligations: companion files, generated-file pairs,
+  forbidden/frozen paths, lockfile sync, test pairing, license headers,
+  target-branch routing, PR size/scope, UI media evidence, breaking
+  change cross-checks.
+- Proof recorder: binds test command, exit code, duration, and output
+  tail to the exact HEAD, redacts secrets, marks stale proof.
+- 15 built-in repository presets verified against upstream docs, each
+  with sources and `last_verified`: generic, openclaw, spring-ai,
+  hikaricp, liquibase, kubernetes, rust, go, cpython, node, react, vue,
+  django, pytorch, spring-framework. `--list-presets` lists them.
+- Three surfaces: CLI (`check` / `record` / `proof`), a read-only
+  composite GitHub Action, and a pre-commit hook, plus an agent
+  `SKILL.md`.
+- Preset schema v2 documentation and a preset contributing guide.
+
+### Notes
+
+- Heuristic checks default to WARN, not FAIL.
+- Platform state (labels, CLA signing, approvals, milestones) is
+  reminded or reported UNKNOWN, never pretended to be verified.
+- Preset `[[commands]]` are only checked against proof records; they
+  are never executed.

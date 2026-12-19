@@ -1,0 +1,72 @@
+# spring-projects/spring-framework -- verified 2026-12-18:
+# CONTRIBUTING.md, .github/dco.yml, spring.io DCO blog (2025-01-06).
+# Verified: DCO Signed-off-by on every commit (CLA retired), subject
+# <=55 capitalised imperative, no fix:/feat:/docs: prefixes, no issue
+# number in subject, body wrap 72, Closes/See gh-N after description,
+# annotations in backticks, Checkstyle + yearless NOTICE/LICENSE
+# header on Java/Kotlin, AI help allowed with human accountability,
+# autonomous bot accounts forbidden, no PR template (body checks off),
+# target main, no PRs for status: waiting-for-triage issues.
+# Unverified: changelog duty, draft/size/labels, generated-workflow
+# hand-edit ban wording.
+name = "spring-framework"
+description = "Spring Framework: DCO, <=55 imperative subject, Closes gh-N, Checkstyle header."
+last_verified = "2026-12-18"
+notes = "Waiting-for-triage/assigned issue state is platform-side; @since companion is not diff-checkable."
+
+[checks]
+worktree = "warn"
+dco = "required"
+behind = "warn"
+conflicts = "required"
+secrets = "required"
+proof = "warn"
+
+[legal]
+mode = "dco"
+required_trailers = ["Signed-off-by"]
+license_header = "warn"
+license_header_extensions = [".java", ".kt"]
+license_header_template = "Copyright and licensing information for this source code can be found in the NOTICE and LICENSE files"
+
+[title]
+grammar = "imperative_no_prefix"
+max_length = 55
+subject_uppercase_first = true
+no_trailing_period = true
+forbidden_prefixes = ["fix:", "feat:", "docs:"]
+severity = "warn"
+
+[commits]
+grammar = "imperative_no_prefix"
+max_subject_length = 55
+subject_uppercase_first = true
+no_trailing_period = true
+forbidden_prefixes = ["fix:", "feat:", "docs:"]
+body_wrap = 72
+forbidden_patterns = ["mention"]
+forbid_fixup = false
+severity = "warn"
+
+[branch]
+target = "main"
+severity = "warn"
+
+[pr_body]
+issue_link_mode = "none"
+release_note = "none"
+severity = "warn"
+
+[[commands]]
+name = "check"
+command = "./gradlew check"
+when_globs = ["**/*.java", "**/*.kt"]
+
+[ai]
+mode = "human_accountability"
+autonomous_forbidden = true
+severity = "warn"
+
+[process]
+design_gate = "issue_first"
+trivial_pr = "discouraged"

@@ -1,0 +1,20 @@
+# DCO / Verified / title policy: NOT verified first-hand -> off.
+# CLA: unverified for this repo; left as warn-off note only.
+name = "liquibase"
+description = "Liquibase: policy mostly unverified; branch-state checks only."
+last_verified = "2026-12-17"
+notes = "CLA/DCO/title requirements unverified, do not guess. Verify and PR a preset update."
+
+[checks]
+worktree = "warn"
+dco = "off"
+verified = "off"
+behind = "warn"
+conflicts = "required"
+secrets = "required"
+title = "off"
+template = "off"
+ai_disclosure = "off"
+issue_link = "warn"
+proof = "warn"
+cla = "off"

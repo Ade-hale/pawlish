@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-label="Pawlish logo">
+  <title>Pawlish · 一把过</title>
+  <rect x="14" y="14" width="172" height="172" rx="26" fill="#B03A2E"/>
+  <rect x="26" y="26" width="148" height="148" rx="18" fill="none" stroke="#F7F0E1" stroke-width="3" opacity="0.85"/>
+  <g fill="#F7F0E1">
+    <ellipse cx="100" cy="128" rx="34" ry="27"/>
+    <ellipse cx="58" cy="96" rx="13" ry="19" transform="rotate(-18 58 96)"/>
+    <ellipse cx="84" cy="78" rx="13" ry="20" transform="rotate(-6 84 78)"/>
+    <ellipse cx="114" cy="78" rx="13" ry="20" transform="rotate(6 114 78)"/>
+    <ellipse cx="141" cy="96" rx="13" ry="19" transform="rotate(18 141 96)"/>
+  </g>
+</svg>

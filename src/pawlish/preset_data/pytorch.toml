@@ -1,0 +1,63 @@
+# pytorch/pytorch -- verified 2026-12-18: CONTRIBUTING.md,
+# .github/PULL_REQUEST_TEMPLATE.md, AI_POLICY.md, label_utils.py,
+# merge_rules.yaml, issue #85559 (CLA migration).
+# Verified: PyTorch Foundation CLA via EasyCLA only (NOT dual Meta+
+# EasyCLA -- that is executorch; earlier survey corrected), template
+# sections Linked issue or supporting maintainer (Fixes/Part of/
+# Supported by, one of three) + BC-breaking? + Summary (human
+# written only) + Agent details (if applicable), release-notes label
+# gate at merge time, AI content disclosed+contained, autonomous
+# agents forbidden, draft-first, actionable-issue design gate.
+# Size: >2000 lines/>200 files declines GreenLight auto-review only,
+# modelled as WARN, never a general FAIL.
+# Unverified: title/commit grammar, target branch wording (main
+# implied), license header, generated-workflow source paths.
+name = "pytorch"
+description = "PyTorch: Foundation CLA (EasyCLA), actionable issue, release-notes label, Agent details."
+last_verified = "2026-12-18"
+notes = "EasyCLA status, actionable label and GreenLight eligibility are platform-side."
+
+[checks]
+worktree = "warn"
+behind = "warn"
+conflicts = "required"
+secrets = "required"
+proof = "warn"
+
+[legal]
+mode = "cla"
+cla_names = ["PyTorch Foundation CLA (EasyCLA)"]
+
+[title]
+grammar = "free"
+severity = "warn"
+
+[branch]
+target = "main"
+severity = "warn"
+
+[pr_body]
+required_sections = ["Linked issue or supporting maintainer", "BC-breaking?", "Summary (human written only)"]
+issue_link_mode = "one_of"
+issue_verbs_allowed = ["Fixes", "Part of"]
+release_note = "label"
+release_note_labels_one_of = ["release notes: *", "topic: not user facing"]
+release_note_label_command = "@pytorchbot label \"topic: not user facing\""
+severity = "fail"
+
+[[commands]]
+name = "lint"
+command = "spin lint"
+when_globs = ["**/*.py", "**/*.cpp", "**/*.h"]
+
+[ai]
+mode = "human_accountability"
+section_name = "Agent details (if applicable)"
+autonomous_forbidden = true
+severity = "warn"
+
+[process]
+design_gate = "actionable_issue"
+size_warn_lines = 2000
+size_warn_files = 200
+labels_suggest = ["release notes: <module>", "topic: not user facing"]

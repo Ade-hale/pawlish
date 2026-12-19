@@ -1,0 +1,34 @@
+# Example consumer workflow. Copy to .github/workflows/pawlish.yml
+# and replace <owner> and <full-commit-sha> with the real repository
+# and a full-length commit SHA (pinning by SHA, not by tag, so the
+# code that runs cannot change under you).
+name: pawlish
+
+# pull_request only. Never use the privileged pull_request_target
+# event together with a checkout of the PR head: that combination
+# hands write-scoped secrets to untrusted code.
+on:
+  pull_request:
+
+# Read-only. pawlish needs no token and never comments or pushes.
+permissions:
+  contents: read
+
+jobs:
+  pawlish:
+    runs-on: ubuntu-latest
+    steps:
+      # fetch-depth: 0 so merge-base / behind / conflict checks have
+      # the base history. The base ref itself comes from the PR event.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: <owner>/pawlish@<full-commit-sha>
+        with:
+          preset: generic
+          base: origin/${{ github.base_ref }}
+          # Title/body are untrusted input; the action passes them
+          # to the CLI through env vars, never shell interpolation.
+          title: ${{ github.event.pull_request.title }}
+          strict: "false"

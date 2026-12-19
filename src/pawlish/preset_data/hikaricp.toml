@@ -1,0 +1,21 @@
+# Based on first-hand experience (2026-12): base branch is dev; merge
+# requires Verified (signed) commits; DCO is NOT required.
+name = "hikaricp"
+description = "HikariCP: Verified commits required, base branch dev, no DCO."
+last_verified = "2026-12-17"
+base_branch = "origin/dev"
+notes = "Local signature presence is not GitHub Verified; see README."
+
+[checks]
+worktree = "warn"
+dco = "off"
+verified = "required"
+behind = "warn"
+conflicts = "required"
+secrets = "required"
+title = "off"
+template = "off"
+ai_disclosure = "off"
+issue_link = "warn"
+proof = "warn"
+cla = "off"

@@ -1,0 +1,40 @@
+# pawlish checks reference
+
+Statuses: `PASS` / `FAIL` (fix before opening the PR) / `WARN` (read
+and judge) / `UNKNOWN` (could not determine — never treat as pass) /
+`SKIP` (not applicable). Policy checks are preset-gated: `generic`
+assumes no repository policy.
+
+| check | verifies | typical FAIL/WARN | agent action |
+|---|---|---|---|
+| `worktree` | uncommitted files | WARN: staged/unstaged/untracked exist | commit or stash, then re-run; commit checks don't cover dirty files |
+| `dco` | `Signed-off-by` by author on every non-merge commit | FAIL: missing sign-off | `git commit --amend -s` per commit (history rewrite — ask human); never sign off for a human where repo policy forbids AI sign-off |
+| `verified` | signature header on every non-merge commit | FAIL: none/bad; WARN: header present but unverifiable locally (SSH) | sign commits; report exactly what was found — local signature ≠ GitHub Verified |
+| `behind` | branch not behind base; base ref freshness (per-ref) | FAIL/WARN: behind, or local base stale | `git fetch origin`, rebase if needed, re-run |
+| `conflicts` | merges cleanly into base (`git merge-tree`) | FAIL: conflicted paths listed | rebase onto base, resolve, re-run |
+| `secrets` | credential-shaped strings in committed/staged/unstaged/untracked added lines (streamed) | FAIL: real-looking; WARN: test/fixture path, placeholder, or scan truncated | remove + rotate if ever real; confirm fixtures fake; truncated → scan remainder with gitleaks |
+| `title` | Conventional Commits title | FAIL/WARN/UNKNOWN (no title given) | rename to `type(scope): subject`; supply `--title` |
+| `template` | PR body contains template sections (synonyms/case/emoji tolerated) | FAIL/WARN: missing sections; UNKNOWN: no body given | copy template headings into body and fill them; supply `--body-file` |
+| `ai_disclosure` | body discloses AI assistance | FAIL/WARN: none found | add an honest disclosure line |
+| `issue_link` | body has `Fixes/Closes/Resolves #N` | FAIL/WARN: none | add the issue link |
+| `proof` | recorded proof exists, exit 0, matches HEAD | FAIL: none / failed / STALE | `pawlish record -- <real test command>` at current HEAD; never fabricate |
+| `cla` | reminder only | WARN: preset flags a CLA | human signs via repo CLA flow; agent cannot verify |
+| `commit_message` | per-commit grammar/trailers/merge/fixup, or synthesised final message | FAIL/WARN: grammar or trailer violations | reword commits; respect forbidden trailers (some repos ban AI/DCO trailers) |
+| `body_semantics` | checklist, exactly-one groups, placeholders, bot commands, enums | FAIL/WARN: unchecked/multi-checked/placeholder | fix the body items listed |
+| `target_branch` | base matches preset target/routing | FAIL/WARN: wrong base | rebase onto the right target |
+| `changelog` | release note in repo form (section/label/block/fragment/changie/changeset/bot) | FAIL/WARN: missing/malformed/direct CHANGELOG edit | add the entry in repo form; never hand-write bot-generated changelogs |
+| `companion`/`generated`/`path_rules` | companion files, source↔generated, forbidden/frozen paths, lockfiles, test pairing | WARN mostly | add companion/regenerate; never hand-edit generated files |
+| `license_header` | new files carry required header | WARN/FAIL: missing header | add header to new files |
+| `command_coverage` | preset commands recorded fresh at HEAD | WARN: missing/stale/failed record | `pawlish record -- <command>`; preset commands are never executed by pawlish |
+| `pr_size`/`media_evidence`/`breaking_change` | size/trivial/stack, UI screenshots, breaking declaration | WARN mostly | split PR, attach screenshots, declare breaking impact |
+| `process_reminders` | design gate/draft/labels reminders | WARN only | confirm prerequisites; pawlish cannot verify them |
+
+Exit codes (`check`): 0 = no FAIL (`--strict`: WARN/UNKNOWN also 1),
+1 = FAIL, 2 = usage/environment error. `record` returns the recorded
+command's exit code. `proof`: 0 emitted, 1 aborted at preview,
+2 usage error.
+
+Presets: `generic`, `openclaw`, `spring-ai`, `hikaricp`, `liquibase`
+(TOML, `last_verified` dated; unverified policy stays `off`).
+Custom: `--preset-file <path>.toml`. Schema v2 reference:
+`docs/preset-schema.md`; built-in presets: `pawlish --list-presets`.

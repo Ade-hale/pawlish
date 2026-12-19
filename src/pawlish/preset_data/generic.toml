@@ -1,0 +1,21 @@
+# Generic preset: only deterministic branch-state checks.
+# Policy-specific checks (DCO / Verified / title / disclosure) stay OFF
+# until a repository preset says otherwise -- guessing policy is noise.
+name = "generic"
+description = "Deterministic branch-state checks only; no assumed repo policy."
+last_verified = "2026-12-17"
+notes = "Use a repository preset or --preset-file for policy checks."
+
+[checks]
+worktree = "warn"
+dco = "off"
+verified = "off"
+behind = "warn"
+conflicts = "required"
+secrets = "required"
+title = "off"
+template = "off"
+ai_disclosure = "off"
+issue_link = "off"
+proof = "off"
+cla = "off"

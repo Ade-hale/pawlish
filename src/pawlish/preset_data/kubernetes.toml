@@ -1,0 +1,91 @@
+# kubernetes/kubernetes -- verified 2026-12-18 against first-hand sources:
+# .github/PULL_REQUEST_TEMPLATE.md, AGENTS.md, hack/boilerplate/boilerplate.go.txt,
+# kubernetes/community CLA.md + contributors/guide/{contributing,pull-requests,
+# github-workflow,release-notes}.md
+# Verified: CNCF CLA via EasyCLA (/easycla refresh), no DCO requirement found,
+# subject <=72 (soft 50; one doc says <70 -- conflict noted, 72 used),
+# capitalised imperative, no trailing period, body wrap 72, no @mentions or
+# closing keywords in commits, no Co-authored-by at all (AGENTS.md),
+# /kind one of bug|dependency|cleanup|documentation|feature (+ optional
+# api-change|deprecation|failing-test|flake|regression), release-note fenced
+# block or NONE, AI disclosure YES/NO section + no AI trailers, zz_generated
+# read-only via make update, yearless Apache header on .go, target master.
+# Unverified / not expressible: CLA email verbatim match, size label
+# thresholds, release-branch cherry-pick, KEP/SIG/Tide state, YES/NO
+# structure of the AI section (checked as section presence only).
+name = "kubernetes"
+description = "Kubernetes: CNCF CLA, /kind + release-note block, AI disclosure, no AI trailers."
+last_verified = "2026-12-18"
+notes = "KEP/SIG/Tide and CLA signing are maintainer/CI-side; pawlish only reminds."
+
+[checks]
+worktree = "warn"
+behind = "warn"
+conflicts = "required"
+secrets = "required"
+proof = "warn"
+
+[legal]
+mode = "cla"
+cla_names = ["CNCF CLA (EasyCLA)"]
+cla_url = "https://github.com/kubernetes/community/blob/main/CLA.md"
+forbidden_trailers = ["Co-authored-by", "Assisted-by", "Co-developed-by"]
+license_header = "warn"
+license_header_extensions = [".go"]
+license_header_template = "Copyright The Kubernetes Authors."
+
+[title]
+grammar = "imperative_no_prefix"
+max_length = 72
+subject_uppercase_first = true
+no_trailing_period = true
+severity = "warn"
+
+[commits]
+body_wrap = 72
+merge_commits = "warn"
+forbid_fixup = false
+forbidden_patterns = ["closing-keyword", "mention"]
+severity = "warn"
+
+[branch]
+target = "master"
+severity = "warn"
+
+[pr_body]
+required_sections = ["What type of PR is this?", "What this PR does", "Which issue(s) this PR is related to", "Special notes for your reviewer", "Does this PR introduce a user-facing change?", "AI usage disclosure"]
+required_commands = ["/kind"]
+command_values_kind = ["bug", "dependency", "cleanup", "documentation", "feature", "api-change", "deprecation", "failing-test", "flake", "regression"]
+issue_link_mode = "warn"
+issue_verbs_allowed = ["Fixes"]
+release_note = "fenced_block"
+release_note_none = "NONE"
+forbid_changelog_paths = ["CHANGELOG.md"]
+severity = "fail"
+
+[[generated]]
+source_globs = ["staging/src/k8s.io/**/*.go"]
+generated_globs = ["**/zz_generated*.go", "**/generated.pb.go", "vendor/**"]
+regen_command = "make update"
+severity = "warn"
+
+[[commands]]
+name = "verify"
+command = "make verify"
+when_globs = ["**/*.go"]
+
+[[commands]]
+name = "test"
+command = "make test"
+when_globs = ["**/*.go"]
+
+[ai]
+mode = "required_section"
+section_name = "AI usage disclosure"
+autonomous_forbidden = true
+severity = "warn"
+
+[process]
+design_gate = "rfc"
+trivial_pr = "discouraged"
+labels_suggest = ["/kind", "/sig"]

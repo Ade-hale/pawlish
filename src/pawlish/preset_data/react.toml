@@ -1,0 +1,65 @@
+# react/react (formerly facebook/react) -- verified 2026-12-18:
+# CONTRIBUTING.md, .github/PULL_REQUEST_TEMPLATE.md, reactjs.org
+# how-to-contribute. Verified: Meta CLA once (code.facebook.com/cla,
+# checked by GitHub username), template sections Summary + How did
+# you test this change? (template says three mandatory fields, only
+# two headings exist -- internal inconsistency), screenshots/videos
+# only if UI changes, target main, yarn test/prettier/lint/flow.
+# Unverified (not found, not "none"): title/commit grammar, trailers,
+# merge rules, AI policy, license header, draft/size/labels,
+# contributor changelog duty (maintainer-documented).
+name = "react"
+description = "React: Meta CLA, Summary + How did you test, screenshots for UI changes."
+last_verified = "2026-12-18"
+notes = "AI policy and commit grammar not found in checked files; left unasserted, not claimed absent."
+
+[checks]
+worktree = "warn"
+behind = "warn"
+conflicts = "required"
+secrets = "required"
+proof = "warn"
+media_evidence = "warn"
+
+[legal]
+mode = "cla"
+cla_names = ["Meta CLA"]
+cla_url = "https://code.facebook.com/cla"
+
+[title]
+grammar = "free"
+severity = "warn"
+
+[branch]
+target = "main"
+severity = "warn"
+
+[pr_body]
+required_sections = ["Summary", "How did you test this change?"]
+issue_link_mode = "warn"
+release_note = "none"
+screenshots_when_globs = ["packages/**/*.js"]
+severity = "fail"
+
+[path_rules]
+test_pairing = "warn"
+source_globs = ["packages/**/*.js"]
+test_globs = ["**/__tests__/**"]
+severity = "warn"
+
+[[commands]]
+name = "test"
+command = "yarn test"
+when_globs = ["packages/**"]
+
+[[commands]]
+name = "flow"
+command = "yarn flow"
+when_globs = ["packages/**"]
+
+[ai]
+mode = "none_unknown"
+severity = "warn"
+
+[process]
+design_gate = "issue_first"

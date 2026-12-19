@@ -1,0 +1,66 @@
+# rust-lang/rust -- verified 2026-12-18: CONTRIBUTING.md,
+# .github/pull_request_template.md (all HTML comments, no visible
+# sections -- earlier survey said no template; corrected),
+# rustc-dev-guide pr-lifecycle, forge LLM usage policy.
+# Verified: no CLA/DCO found (negative conclusion, not an official
+# "none" statement), no merge commits (rebase; has-merge-commits
+# label), closes #N in PR body not commit, target main, tidy/bless.
+# AI: complex polarity -- LLM may not "create"; original code only
+# under experiment terms (pre-arranged reviewer, disclosure, label).
+# Modelled as should_disclose WARN; the experiment terms, FCP/RFC
+# tiers and circuit breaker are not locally expressible.
+# Unverified: title length/case rules, changelog duty, license header.
+name = "rust"
+description = "Rust: no CLA/DCO found, no merge commits, LLM-create restrictions."
+last_verified = "2026-12-18"
+notes = "Legal/AI negative conclusions are 'not found', not official none. RFC/FCP state is maintainer-side."
+
+[checks]
+worktree = "warn"
+behind = "warn"
+conflicts = "required"
+secrets = "required"
+proof = "warn"
+
+[legal]
+mode = "none"
+
+[title]
+grammar = "free"
+severity = "warn"
+
+[commits]
+grammar = "free"
+merge_commits = "fail"
+forbid_fixup = true
+forbidden_patterns = ["closing-keyword"]
+severity = "warn"
+
+[branch]
+target = "main"
+severity = "warn"
+
+[pr_body]
+issue_link_mode = "warn"
+issue_verbs_allowed = ["closes", "fixes"]
+issue_ref_location = "body_only"
+release_note = "none"
+severity = "warn"
+
+[[commands]]
+name = "tidy"
+command = "./x test tidy --bless"
+when_globs = ["**/*.rs"]
+
+[[commands]]
+name = "fmt"
+command = "./x fmt"
+when_globs = ["**/*.rs"]
+
+[ai]
+mode = "should_disclose"
+autonomous_forbidden = true
+severity = "warn"
+
+[process]
+design_gate = "rfc"

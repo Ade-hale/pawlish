@@ -1,0 +1,77 @@
+# vuejs/core -- verified 2026-12-18: .github/contributing.md,
+# .github/commit-convention.md, scripts/verify-commit.js.
+# Verified: no CLA/DCO or AI policy found (negative conclusion),
+# commit types incl. dx/workflow/types/wip/release (script has one
+# more type than the doc), scope free-form optional, subject
+# imperative lowercase no period, changelog generated from commits
+# (feat/fix/perf + BREAKING CHANGE), no PR template, new API surface
+# features target minor otherwise main, pure-style refactors
+# discouraged (chore typo PRs accepted, batched).
+# Note: upstream regex subject .{1,50} is unanchored, so no
+# max_length is asserted here (would be stricter than upstream).
+# Unverified: license header, draft/size/labels.
+name = "vue"
+description = "Vue core: conventional commits with vue types, commit-generated changelog, minor branch for new API."
+last_verified = "2026-12-18"
+notes = "New-API-surface routing cannot be detected from the diff; label the PR new-api to trigger the routing rule."
+
+[checks]
+worktree = "warn"
+behind = "warn"
+conflicts = "required"
+secrets = "required"
+proof = "warn"
+
+[legal]
+mode = "none"
+
+[title]
+grammar = "free"
+severity = "warn"
+
+[commits]
+grammar = "conventional"
+types = ["feat", "fix", "docs", "dx", "style", "refactor", "perf", "test", "workflow", "build", "ci", "chore", "types", "wip", "release"]
+no_trailing_period = true
+merge_commits = "allow"
+forbid_fixup = false
+severity = "warn"
+
+[branch]
+target = "main"
+severity = "warn"
+
+[[branch_routing_rules]]
+label = "new API surface goes to minor"
+when_labels = ["new-api"]
+target = "minor"
+
+[pr_body]
+issue_link_mode = "warn"
+release_note = "bot_generated_do_not_write"
+forbid_changelog_paths = ["CHANGELOG.md"]
+severity = "warn"
+
+[path_rules]
+test_pairing = "warn"
+source_globs = ["packages/**/*.ts"]
+test_globs = ["packages/**/__tests__/**"]
+severity = "warn"
+
+[[commands]]
+name = "test"
+command = "nr test"
+when_globs = ["packages/**"]
+
+[[commands]]
+name = "check"
+command = "nr check"
+when_globs = ["packages/**"]
+
+[ai]
+mode = "none_unknown"
+severity = "warn"
+
+[process]
+design_gate = "rfc"
+trivial_pr = "allow"

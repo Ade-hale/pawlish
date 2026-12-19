@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 697" role="img" aria-label="pawlish check terminal output">
+<title>pawlish check --preset go — real output, wrapped and excerpted</title>
+<rect width="1080" height="697" rx="14" fill="#1E1E1E"/>
+<circle cx="28" cy="28" r="8" fill="#E57373"/><circle cx="56" cy="28" r="8" fill="#E8B34B"/><circle cx="84" cy="28" r="8" fill="#7BC47F"/>
+<text x="540" y="35" text-anchor="middle" font-family="monospace" font-size="17" fill="#9E9E9E">pawlish check</text>
+<text x="30" y="62" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="18.5" fill="#F7F0E1" xml:space="preserve">$ pawlish check --preset go --base master</text>
+<text x="30" y="91" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="18.5" fill="#CFC8B8" xml:space="preserve">pawlish: /tmp/pawlish-demo (preset go, base master, merge-base c934823)</text>
+<text x="30" y="120" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="18.5" fill="#7BC47F" xml:space="preserve">[✓] worktree       working tree clean</text>
+<text x="30" y="149" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="18.5" fill="#7BC47F" xml:space="preserve">[✓] behind         up to date with master (1 commit(s) ahead)</text>
+<text x="30" y="178" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="18.5" fill="#7BC47F" xml:space="preserve">[✓] conflicts      branch merges cleanly into master (git merge-tree)</text>
+<text x="30" y="207" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="18.5" fill="#7BC47F" xml:space="preserve">[✓] secrets        no known credential pattern in committed/staged/</text>
+<text x="30" y="236" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="18.5" fill="#CFC8B8" xml:space="preserve">                   unstaged/untracked changes (7 diff lines streamed)</text>
+<text x="30" y="265" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="18.5" fill="#9E9E9E" xml:space="preserve">[?] commit_message final message is PR title+body (commit messages are</text>
+<text x="30" y="294" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="18.5" fill="#CFC8B8" xml:space="preserve">                   discarded upstream) but no --title supplied</text>
+<text x="30" y="323" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="18.5" fill="#E57373" xml:space="preserve">[✗] ai_disclosure  AI agent trailer present but this repo forbids AI</text>
+<text x="30" y="352" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="18.5" fill="#CFC8B8" xml:space="preserve">                   attribution trailers (disclosure, if any, belongs</text>
+<text x="30" y="381" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="18.5" fill="#CFC8B8" xml:space="preserve">                   in the PR body)</text>
+<text x="30" y="410" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="18.5" fill="#CFC8B8" xml:space="preserve">                   fix: remove Co-Authored-By/Generated-by agent</text>
+<text x="30" y="439" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="18.5" fill="#CFC8B8" xml:space="preserve">                   trailers from every commit</text>
+<text x="30" y="468" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="18.5" fill="#9E9E9E" xml:space="preserve">[?] issue_link     no PR body supplied; cannot check issue link</text>
+<text x="30" y="497" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="18.5" fill="#7BC47F" xml:space="preserve">[✓] target_branch  base master matches master (preset target)</text>
+<text x="30" y="526" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="18.5" fill="#E8B34B" xml:space="preserve">[!] proof          no recorded test proof (.pawlish/ is empty)</text>
+<text x="30" y="555" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="18.5" fill="#CFC8B8" xml:space="preserve">                   fix: pawlish record -- &lt;your test command&gt;</text>
+<text x="30" y="584" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="18.5" fill="#E8B34B" xml:space="preserve">[!] cla            repo requires Google CLA; pawlish cannot verify</text>
+<text x="30" y="613" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="18.5" fill="#CFC8B8" xml:space="preserve">                   signing status locally</text>
+<text x="30" y="642" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="18.5" fill="#F7F0E1" font-weight="bold" xml:space="preserve">result: FAIL (8 pass, 1 fail, 4 warn, 2 unknown)</text>
+</svg>
