@@ -1,13 +1,11 @@
 name: Pawlish · 一把过
 description: >-
-  Polish it before the bot pounces: deterministic PR branch pre-flight
-  check (DCO, Verified, behind, conflicts, secrets, title, template,
-  proof freshness) plus a Markdown summary. Read-only; never comments,
-  pushes, or executes PR code.
+  Deterministic PR pre-flight checks against 19 repository presets.
+  Read-only; never comments, pushes, or executes PR code.
 author: Ade-hale
 branding:
   icon: check-circle
-  color: green
+  color: red
 
 inputs:
   preset:
