@@ -93,7 +93,7 @@ pawlish 有两种触发：**手动**（自己敲命令）和**授权后自动**
 | QwenPaw | 尚未发布（参赛卡片草稿） | 发布后由 Agent Card 工作流触发 | Agent Card（AGENTS/SOUL） |
 | DSH | 无专用包；用 CLI / 通用 skill | 手动或 agent 按 skill | 视宿主 skill 目录而定 |
 | 通用 MCP host | 配置里加 `pawlish mcp` | agent 调工具时 | host 的 MCP 配置（如 `.mcp.json`） |
-| GitHub Actions | 复制 workflow 示例 | PR 打开 / 更新自动 | `.github/workflows/pawlish.yml` |
+| GitHub Actions | [Marketplace：Pawlish PR Check](https://github.com/marketplace/actions/pawlish-pr-check)，或复制 workflow 示例 | PR 打开 / 更新自动 | `.github/workflows/pawlish.yml` |
 | GitLab CI | 复制 CI 示例片段 | MR pipeline 自动 | `.gitlab-ci.yml` |
 | Bitbucket | 复制 pipelines 示例 | PR pipeline 自动 | `bitbucket-pipelines.yml` |
 | Azure DevOps | 复制 pipeline 示例 | PR pipeline 自动 | `azure-pipelines.yml` |

@@ -100,7 +100,7 @@ removal steps live in [per-product setup](products.md).
 | QwenPaw | Not published yet (contest card draft) | Agent Card workflow, once published | Agent Card (AGENTS/SOUL) |
 | DSH | No dedicated package; CLI / generic skill | Manual, or agent per skill | Host skill directory |
 | Generic MCP host | Add `pawlish mcp` to host config | When the agent calls a tool | Host MCP config (e.g. `.mcp.json`) |
-| GitHub Actions | Copy the workflow example | On PR open / update | `.github/workflows/pawlish.yml` |
+| GitHub Actions | [Marketplace: Pawlish PR Check](https://github.com/marketplace/actions/pawlish-pr-check), or copy the workflow example | On PR open / update | `.github/workflows/pawlish.yml` |
 | GitLab CI | Copy the CI snippet | MR pipeline | `.gitlab-ci.yml` |
 | Bitbucket | Copy the pipelines example | PR pipeline | `bitbucket-pipelines.yml` |
 | Azure DevOps | Copy the pipeline example | PR pipeline | `azure-pipelines.yml` |

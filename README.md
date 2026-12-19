@@ -27,7 +27,9 @@ No CI install, no token, no LLM, no network by default. It reports facts
 and gives you a copyable fix command; it never commits, rebases, pushes,
 or rewrites anything.
 
-> 📌 Status: v0.1.0, local-first. Not yet published to PyPI.
+> 📌 Status: v0.1.0, local-first. The GitHub Action is on the
+> [Marketplace as Pawlish PR Check](https://github.com/marketplace/actions/pawlish-pr-check);
+> the CLI is not yet published to PyPI.
 > Pawlish is also entered in the QwenPaw × ModelScope AgentHub
 > co-creation track as the Agent Card “Pawlish · 一把过”.
 
@@ -91,7 +93,10 @@ Output formats: terminal (default), `--json`, `--markdown`,
 `action.yml` is a composite action: read-only, no token, never
 comments/pushes/executes PR code. It writes the Markdown report to the
 job summary and exposes `result` / `exit-code` / `summary` outputs.
-See [`examples/pawlish.yml`](examples/pawlish.yml) for a consumer
+Listed on the GitHub Marketplace as
+[Pawlish PR Check](https://github.com/marketplace/actions/pawlish-pr-check)
+(`uses: Ade-hale/pawlish@v0.1.0`). See
+[`examples/pawlish.yml`](examples/pawlish.yml) for a consumer
 workflow. Security rules, non-negotiable:
 
 - Trigger on `pull_request`, **never** `pull_request_target` with a

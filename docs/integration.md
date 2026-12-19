@@ -40,7 +40,10 @@ pawlish config validate my-preset.toml
 and exposes `result` / `exit-code` / `summary` outputs. The full
 example lives in [`../examples/pawlish.yml`](../examples/pawlish.yml);
 copy it to `.github/workflows/pawlish.yml` in your repo and fill in
-the owner and SHA:
+the owner and SHA. It is also listed on the GitHub Marketplace as
+[Pawlish PR Check](https://github.com/marketplace/actions/pawlish-pr-check)
+(`uses: Ade-hale/pawlish@v0.1.0`); pinning by full commit SHA is
+still the recommended form:
 
 ```yaml
 name: pawlish

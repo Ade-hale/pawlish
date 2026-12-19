@@ -39,7 +39,7 @@ are never scanned.
 | QwenPaw | Not published yet (contest card draft) | Agent Card workflow, once published | Agent Card (AGENTS/SOUL) | Verify first, review second; human sees report before any outward action |
 | DSH | No dedicated package; use CLI / generic skill | Manual, or agent per the skill | Host's skill directory, if supported | Read-only |
 | Generic MCP host | Add `pawlish mcp` to host config | Agent tool calls | Host MCP config (e.g. `.mcp.json`) | All tools read-only; no record tool |
-| GitHub Actions | Copy the workflow example | Automatic on PR open/update | `.github/workflows/pawlish.yml` | `contents: read`; `pull_request` only |
+| GitHub Actions | [Marketplace: Pawlish PR Check](https://github.com/marketplace/actions/pawlish-pr-check), or copy the workflow example | Automatic on PR open/update | `.github/workflows/pawlish.yml` | `contents: read`; `pull_request` only |
 | GitLab CI | Copy the CI snippet | Automatic on MR pipelines | `.gitlab-ci.yml` | Read-only; pin by SHA |
 | Bitbucket | Copy the pipelines example | Automatic on PR pipelines | `bitbucket-pipelines.yml` | Read-only; pin by SHA |
 | Azure DevOps | Copy the pipeline example | Automatic on PR pipelines | `azure-pipelines.yml` | Read-only; pin by SHA |
@@ -228,7 +228,9 @@ it; hard guarantees come from CI or hooks.
 
 ### GitHub Actions
 
-Install: copy [`../examples/pawlish.yml`](../examples/pawlish.yml)
+Install: from the [GitHub Marketplace listing](https://github.com/marketplace/actions/pawlish-pr-check)
+(`uses: Ade-hale/pawlish@v0.1.0`), or copy
+[`../examples/pawlish.yml`](../examples/pawlish.yml)
 to `.github/workflows/pawlish.yml`, replacing `<owner>` with
 `Ade-hale` and `<full-commit-sha>` with a full commit SHA (pin by
 SHA, not by tag).

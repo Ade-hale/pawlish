@@ -33,7 +33,7 @@ agent 工作流节点自动运行；没有守护进程，没接入的仓库不�
 | QwenPaw | 尚未发布（参赛卡片草稿） | 发布后由 Agent Card 工作流触发 | Agent Card（AGENTS/SOUL） | 先验货后审查；对外动作先给人看 |
 | DSH | 无专用包；用 CLI / 通用 skill | 手动或 agent 按 skill | 视宿主的 skill 目录而定 | 只读 |
 | 通用 MCP host | 配置里加 `pawlish mcp` | agent 调工具时 | host 的 MCP 配置（如 `.mcp.json`） | 工具全只读，无 record |
-| GitHub Actions | 复制 workflow 示例 | PR 打开 / 更新自动 | `.github/workflows/pawlish.yml` | `contents: read`，只用 `pull_request` |
+| GitHub Actions | [Marketplace：Pawlish PR Check](https://github.com/marketplace/actions/pawlish-pr-check)，或复制 workflow 示例 | PR 打开 / 更新自动 | `.github/workflows/pawlish.yml` | `contents: read`，只用 `pull_request` |
 | GitLab CI | 复制 CI 示例片段 | MR pipeline 自动 | `.gitlab-ci.yml` | 只读；pin SHA |
 | Bitbucket | 复制 pipelines 示例 | PR pipeline 自动 | `bitbucket-pipelines.yml` | 只读；pin SHA |
 | Azure DevOps | 复制 pipeline 示例 | PR pipeline 自动 | `azure-pipelines.yml` | 只读；pin SHA |
@@ -197,7 +197,9 @@ QwenPaw 里想用 pawlish，走 CLI 或 MCP（若宿主支持）。
 
 ### GitHub Actions
 
-安装：复制 [`../examples/pawlish.yml`](../examples/pawlish.yml)
+安装：从 [GitHub Marketplace 上架页](https://github.com/marketplace/actions/pawlish-pr-check)
+（`uses: Ade-hale/pawlish@v0.1.0`），或复制
+[`../examples/pawlish.yml`](../examples/pawlish.yml)
 到 `.github/workflows/pawlish.yml`，把 `<owner>` 换成
 `Ade-hale`、`<full-commit-sha>` 换成完整 commit SHA（pin SHA
 不 pin tag）。

@@ -36,7 +36,11 @@ pawlish config validate my-preset.toml
 --markdown`，报告写入 job summary，并输出 `result` /
 `exit-code` / `summary`。完整示例见
 [`../examples/pawlish.yml`](../examples/pawlish.yml)，复制到你的
-仓库 `.github/workflows/pawlish.yml` 并替换 owner 与 SHA：
+仓库 `.github/workflows/pawlish.yml` 并替换 owner 与 SHA。
+它也已上架 GitHub Marketplace：
+[Pawlish PR Check](https://github.com/marketplace/actions/pawlish-pr-check)
+（`uses: Ade-hale/pawlish@v0.1.0`）；推荐写法仍是按完整
+commit SHA pin：
 
 ```yaml
 name: pawlish

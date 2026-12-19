@@ -24,7 +24,9 @@ Pawlish 在开之前、你的机器上先挠一遍——挠干净了，PR 一把
 默认不联网。它只报告事实并给出可复制的修复命令；绝不提交、rebase、
 推送或改写历史。
 
-> 📌 状态：v0.1.0，本地优先，尚未发布到 PyPI。
+> 📌 状态：v0.1.0，本地优先。GitHub Action 已上架
+> [Marketplace（Pawlish PR Check）](https://github.com/marketplace/actions/pawlish-pr-check)；
+> CLI 尚未发布到 PyPI。
 > Pawlish 同时参加 QwenPaw × 魔搭 AgentHub 联合共创赛道，
 > Agent Card 名同为「Pawlish · 一把过」。
 
@@ -79,7 +81,9 @@ pawlish proof                              # 生成可粘贴的 Markdown 证明
 
 `action.yml` 是 composite action：只读、不用 token、绝不评论/推送/执行
 PR 代码，Markdown 报告写入 job summary，并输出 `result`/`exit-code`/
-`summary`。消费方 workflow 示例见
+`summary`。已上架 GitHub Marketplace：
+[Pawlish PR Check](https://github.com/marketplace/actions/pawlish-pr-check)
+（`uses: Ade-hale/pawlish@v0.1.0`）。消费方 workflow 示例见
 [`examples/pawlish.yml`](examples/pawlish.yml)。安全规则不可谈判：
 只用 `pull_request` 触发，**绝不** `pull_request_target` + PR head
 checkout；`permissions: contents: read` 足够；按**完整 commit SHA**
