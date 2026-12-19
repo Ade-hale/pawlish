@@ -25,9 +25,12 @@ decisions stay with the human unless they explicitly asked you to.
 ## Workflow
 
 1. **Check.** From the repo root, pick the preset for the target
-   repository if one exists (`generic`, `openclaw`, `spring-ai`,
-   `hikaricp`, `liquibase`); otherwise `generic` (it assumes no
-   policy rather than guessing).
+   repository if one exists — 16 built in: `generic`, `kubernetes`,
+   `rust`, `go`, `cpython`, `node`, `react`, `vue`, `django`,
+   `pytorch`, `spring-framework`, `openclaw`, `spring-ai`,
+   `hikaricp`, `liquibase`, `open-code-review` (run
+   `pawlish --list-presets` to confirm); otherwise `generic` (it
+   assumes no policy rather than guessing).
 
    ```bash
    pawlish check --preset <preset> --title "<proposed PR title>" \

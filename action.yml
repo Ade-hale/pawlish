@@ -11,7 +11,7 @@ branding:
 
 inputs:
   preset:
-    description: Built-in preset name (run `pawlish --list-presets` for all 15)
+    description: Built-in preset name (run `pawlish --list-presets` for all 16)
     required: false
     default: generic
   preset-file:

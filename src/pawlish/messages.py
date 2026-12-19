@@ -209,6 +209,12 @@ def _message_issues(message, cfg, legal, changed_paths=None,
                                                 message):
             issues.append("@mention forbidden in commit message: %r"
                           % subject[:60])
+        elif pattern == "skip-ci" and re.search(
+                r"\[(skip ci|ci skip|no ci|skip actions|"
+                r"actions skip)\]|^skip-checks:\s*true\s*$",
+                message, re.I | re.M):
+            issues.append("skip-ci marker forbidden in commit message: %r"
+                          % subject[:60])
     trailers = _trailers(message)
     keys = [k for k, _ in trailers]
     required = list(cfg.get("required_trailers", []) or []) + \
@@ -511,6 +517,63 @@ def check_body_semantics(preset, body, title=None):
                 if not done:
                     issues.append("unchecked checklist item: %r"
                                   % label[:70])
+    first_n = cfg.get("checklist_required_first_n") or 0
+    if first_n:
+        wanted = cfg.get("checklist_section")
+        matched = False
+        for heading, content in sections:
+            if _normalize_heading(heading) in exactly_one:
+                continue
+            if wanted and _normalize_heading(heading) != \
+                    _normalize_heading(wanted):
+                continue
+            boxes = _checkboxes(content)
+            if not boxes and not wanted:
+                continue
+            matched = True
+            if len(boxes) < first_n:
+                issues.append(
+                    "checklist %r has %d item(s); the first %d are "
+                    "required" % (heading, len(boxes), first_n))
+            for done, label in boxes[:first_n]:
+                if not done:
+                    issues.append(
+                        "unchecked required checklist item (first %d): %r"
+                        % (first_n, label[:70]))
+            # items after the first N are if-applicable: never reported
+        if wanted and not matched:
+            issues.append("checklist section %r missing from body" % wanted)
+    for rule in preset.table_array("conditional_sections"):
+        when = headings.get(_normalize_heading(rule["when_section"]))
+        if not when:
+            continue  # trigger section absent: required_sections reports it
+        needle = (rule.get("when_checked_contains") or "").lower()
+        triggered = any(
+            done and (not needle or needle in label.lower())
+            for done, label in _checkboxes(when[1]))
+        if not triggered:
+            continue
+        require = rule["require_section"]
+        found = headings.get(_normalize_heading(require))
+        if not found:
+            issues.append(
+                "section %r is required when %r is checked in %r"
+                % (require, rule.get("when_checked_contains"),
+                   rule["when_section"]))
+            continue
+        min_words = int(rule.get("min_words") or 0)
+        if min_words:
+            # count words in the required section only, checkbox lines
+            # excluded, so other sections cannot dilute the floor
+            prose = re.sub(r"(?m)^\s*[-*]\s*\[[ xX]\].*$", " ",
+                           found[1])
+            words = _word_count(prose)
+            if words < min_words:
+                issues.append(
+                    "section %r has %d word(s) of description (min %d) "
+                    "when %r is checked"
+                    % (require, words, min_words,
+                       rule.get("when_checked_contains")))
     for placeholder in cfg.get("placeholders", []) or []:
         if placeholder and placeholder.lower() in body.lower():
             issues.append("template placeholder left in body: %r"

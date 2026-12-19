@@ -106,6 +106,8 @@ repos:
 
 默认 `pre-push` 阶段运行（commit 类检查需要已有提交），可改 `stages:`。
 
+📖 完整文档：[使用手册](docs/manual.zh-CN.md) · [接入指南](docs/integration.zh-CN.md)
+
 ## ✅ 检查项
 
 `worktree`（未提交文件）、`dco`、`verified`、`behind`（含 base 过期
@@ -123,10 +125,10 @@ preset 命令）、`pr_size`/`media_evidence`/`breaking_change`、
 `proof`（存在/通过/与 HEAD 一致）、`cla`（仅提醒，无法本地验证
 签署）。每项分 `PASS/FAIL/WARN/UNKNOWN/SKIP`，UNKNOWN 绝不冒充 PASS。
 
-## 🏯 Preset — 15 大门派，15 套门规
+## 🏯 Preset — 16 大门派，16 套门规
 
-政策检查由 **preset 门控**：15 大门派、15 套门规，generic 不猜仓库
-要不要 DCO/Verified。共 15 个内置 preset（`pawlish --list-presets`，
+政策检查由 **preset 门控**：16 大门派、16 套门规，generic 不猜仓库
+要不要 DCO/Verified。共 16 个内置 preset（`pawlish --list-presets`，
 或 `pawlish presets --json`），均为头部标注一手来源与
 `last_verified` 的 TOML；未核实的政策保持 `off` 并注明，绝不编造。
 贡献新 preset 见
@@ -142,6 +144,7 @@ preset 命令）、`pr_size`/`media_evidence`/`breaking_change`、
 | `kubernetes` | cla | imperative_no_prefix | required_section | fenced_block | master | 2026-12-18 |
 | `liquibase` | none | free | none_unknown | none | - | 2026-12-17 |
 | `node` | dco | subsystem_prefix | should_disclose | none | main | 2026-12-18 |
+| `open-code-review` | cla | conventional | should_disclose | none | main | 2026-12-19 |
 | `openclaw` | none | free | none_unknown | none | - | 2026-12-17 |
 | `pytorch` | cla | free | human_accountability | label | main | 2026-12-18 |
 | `react` | cla | free | none_unknown | none | main | 2026-12-18 |
@@ -182,7 +185,9 @@ Authorization、URL 凭据、home 路径）、绑定 HEAD 存入
 - **本地有签名 ≠ GitHub Verified**：SSH/GPG 签名头本地验不了时报 WARN
   不报 FAIL；GitHub 显示 Verified 取决于 key 是否上传账号且邮箱匹配。
 - 密钥扫描是轻量模式集，流式逐行扫描、大 diff 内存有界（上限
-  200 万行/512MB，触顶明确 WARN 绝不静默 PASS）；已提交的二进制内容
+  200 万行/512MB，触顶明确 WARN 绝不静默 PASS）；test/example/docs
+  路径、占位值、无私钥本体的表头降级 WARN（仍报告、不静默），
+  lockfile 与生成文件跳过并在结果中计数；已提交的二进制内容
   `git diff` 不输出故不扫，未跟踪文件按字节扫。深度扫描请用 gitleaks。
 - base 新鲜度尽量 per-ref：FETCH_HEAD 只在那次 fetch 覆盖本分支
   （及 remote）时才算，否则用 remote-tracking ref 自身 reflog；仍是

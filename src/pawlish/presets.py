@@ -1,4 +1,4 @@
-"""Preset loading (schema v2).
+"""Preset loading (schema v3, backward compatible with v2).
 
 Presets are plain TOML files so the community can contribute one per
 repository without touching code. Schema v2 (see docs/preset-schema.md)
@@ -85,7 +85,8 @@ ENUMS = {
 SECTIONS = ("checks", "legal", "title", "commits", "branch",
             "branch_routing", "pr_body", "path_rules", "ai", "process")
 TABLE_ARRAYS = ("fragments", "companion", "generated", "commands",
-                "license_header", "branch_routing_rules", "lockfile")
+                "license_header", "branch_routing_rules", "lockfile",
+                "author_exemptions", "conditional_sections")
 TOP_KEYS = ("name", "description", "last_verified", "notes",
             "base_branch")
 # Known fields per section (for unknown-field warnings). Dynamic keys
@@ -112,7 +113,8 @@ SECTION_KEYS = {
                 "forbidden_prefixes", "max_length", "severity"},
     "branch": {"target", "severity"},
     "pr_body": {"required_sections", "forbidden_sections",
-                "checklist_must_check", "exactly_one_groups",
+                "checklist_must_check", "checklist_required_first_n",
+                "checklist_section", "exactly_one_groups",
                 "min_description_words", "placeholders",
                 "required_commands", "issue_link_mode",
                 "issue_verbs_allowed", "issue_verbs_forbidden",
@@ -389,6 +391,7 @@ class Preset:
             ("title", "max_length"), ("commits", "body_wrap"),
             ("commits", "max_subject_length"),
             ("pr_body", "min_description_words"),
+            ("pr_body", "checklist_required_first_n"),
             ("ai", "min_description_words"),
             ("process", "size_warn_lines"), ("process", "size_warn_files"),
             ("process", "size_fail_lines"), ("process", "size_fail_files"),
@@ -419,6 +422,45 @@ class Preset:
                     "preset %s: [%s] %s must be %s, got %r"
                     % (source, section, field, want.__name__,
                        table[field]))
+        pr_body = data.get("pr_body") or {}
+        if isinstance(pr_body, dict):
+            n = pr_body.get("checklist_required_first_n")
+            if n is not None and (not isinstance(n, int)
+                                  or isinstance(n, bool) or n < 0):
+                raise ValueError(
+                    "preset %s: [pr_body] checklist_required_first_n "
+                    "must be a non-negative integer, got %r" % (source, n))
+        for entry in data.get("author_exemptions", []) or []:
+            if not isinstance(entry, dict):
+                raise ValueError("preset %s: [[author_exemptions]] entries "
+                                 "must be tables" % source)
+            for check in entry.get("checks", []) or []:
+                if check not in CHECK_NAMES:
+                    raise ValueError(
+                        "preset %s: author_exemptions check %r is not a "
+                        "known check" % (source, check))
+            for field in ("names", "emails", "domains",
+                          "subject_prefixes", "body_contains"):
+                value = entry.get(field)
+                if value is not None and (not isinstance(value, list)
+                        or not all(isinstance(v, str) for v in value)):
+                    raise ValueError(
+                        "preset %s: author_exemptions.%s must be a list "
+                        "of strings" % (source, field))
+        for entry in data.get("conditional_sections", []) or []:
+            if not isinstance(entry, dict):
+                raise ValueError("preset %s: [[conditional_sections]] "
+                                 "entries must be tables" % source)
+            for field in ("when_section", "require_section"):
+                if not isinstance(entry.get(field), str)                         or not entry.get(field):
+                    raise ValueError(
+                        "preset %s: conditional_sections.%s is required"
+                        % (source, field))
+            words = entry.get("min_words", 0)
+            if not isinstance(words, int) or isinstance(words, bool)                     or words < 0:
+                raise ValueError(
+                    "preset %s: conditional_sections.min_words must be "
+                    "a non-negative integer" % source)
         regex_fields = [(data.get("title") or {}, "regex"),
                         (data.get("commits") or {}, "regex"),
                         (data.get("ai") or {}, "disclaimer_pattern")]

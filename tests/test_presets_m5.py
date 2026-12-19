@@ -1,4 +1,4 @@
-"""M5 preset library: 15 built-ins load clean, --list-presets, and a
+"""M5 preset library: 16 built-ins load clean, --list-presets, and a
 red + green fixture per new preset (kubernetes, rust, go, cpython,
 node, react, vue, django, pytorch, spring-framework). Green means no
 FAIL anywhere (CLA/process/command-coverage WARNs are by design)."""
@@ -22,7 +22,7 @@ from pawlish.presets import (builtin_names,       # noqa: E402
 NEW = ["kubernetes", "rust", "go", "cpython", "node", "react", "vue",
        "django", "pytorch", "spring-framework"]
 ALL = sorted(NEW + ["generic", "openclaw", "spring-ai", "hikaricp",
-                    "liquibase"])
+                    "liquibase", "open-code-review"])
 
 
 def git(repo, *args):
@@ -38,7 +38,7 @@ def git(repo, *args):
 
 
 class TestPresetLibrary(unittest.TestCase):
-    def test_fifteen_builtins_load_clean(self):
+    def test_builtins_load_clean(self):
         self.assertEqual(builtin_names(), ALL)
         for preset in builtin_presets():
             self.assertEqual(preset.warnings, [], preset.name)
@@ -57,7 +57,7 @@ class TestPresetLibrary(unittest.TestCase):
             with redirect_stdout(out):
                 code = main(argv)
             self.assertEqual(code, 0, argv)
-            self.assertIn("built-in presets (15)", out.getvalue())
+            self.assertIn("built-in presets (16)", out.getvalue())
             self.assertIn("kubernetes", out.getvalue())
         out = io.StringIO()
         with redirect_stdout(out):

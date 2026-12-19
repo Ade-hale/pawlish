@@ -26,8 +26,23 @@ TEST_PATH = re.compile(
     r"(?i)(^|/)(tests?|__tests__|fixtures?|testdata|spec|e2e)(/|$)"
     r"|\.(test|spec)([.-][a-z]+)?\.[a-z]+$|_test\.[a-z]+$|test_[^/]+$"
     r"|test[-_]support")
+# Docs/example trees routinely *talk about* credentials (how to fill a
+# .pem into CI secrets, sample configs). Hits there are WARN, never
+# silent and never FAIL: a real key pasted into docs still surfaces.
+EXAMPLE_PATH = re.compile(
+    r"(?i)(^|/)(docs?|examples?|samples?|demos?)(/|$)")
 PLACEHOLDER = re.compile(
-    r"(?i)example|fake|dummy|placeholder|changeme|your[-_]|xxxx|sample|test")
+    r"(?i)example|fake|dummy|placeholder|changeme|your[-_]|xxxx|sample|test"
+    r"|fixture|mock|stub|redacted|not[-_ ]a[-_ ]real")
+# Lockfiles and generated output are machine-written bulk: scanning
+# them dominates large-branch cost and their credential-shaped strings
+# are hashes. Skipped files are counted and reported, never silent.
+SKIP_SCAN_PATH = re.compile(
+    r"(?i)(^|/)(package-lock\.json|yarn\.lock|pnpm-lock\.yaml|Cargo\.lock"
+    r"|go\.sum|poetry\.lock|Pipfile\.lock|composer\.lock|Gemfile\.lock"
+    r"|flake\.lock|uv\.lock|bun\.lockb?)$"
+    r"|(^|/)(generated|__generated__|__snapshots__)(/|$)"
+    r"|\.generated\.[a-z]+$|_pb2(_grpc)?\.py$|\.pb\.go$|\.snap$")
 # Streaming scan caps. The old whole-diff load + 200k-line cap both blew
 # memory on large branches (223 MB diff) and silently stopped scanning;
 # now the diff is streamed line by line as bytes with a combined-regex
@@ -54,6 +69,14 @@ SECRET_PATTERNS_BYTES = [
 # decoding and labelling; most added lines never match.
 SECRET_PREFILTER = re.compile(b"|".join(
     b"(?:%s)" % pat.pattern for _, pat in SECRET_PATTERNS_BYTES))
+# Cheaper literal gate per added line: every secret pattern starts
+# with one of these literals, so a line without any of them cannot
+# contain a hit and skips the full pattern set.
+BLOCK_PREFILTER = re.compile(
+    rb"gh[pousr]_|github_pat_|AKIA|xox[baprs]-|sk-|-----BEGIN"
+    rb"|(?i:password|passwd|secret|api[_-]?key|access[_-]?token)")
+# A branch this far ahead is a history range, not a single PR.
+LARGE_AHEAD_COMMITS = 50
 
 CONVENTIONAL = re.compile(
     r"^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)"
@@ -124,9 +147,44 @@ def check_worktree(repo):
         "git add -A && git commit  # or stash; then re-run pawlish check")
 
 
-def check_dco(commits, mode):
+def _author_exempt(commit, exemptions, check="dco"):
+    """Schema v3 author/commit exemptions: fnmatch patterns on author
+    name/email, email domain, subject prefix, or a body marker such as
+    a backport trailer. Only preset-configured rules exempt; identity
+    is never guessed."""
+    import fnmatch
+    subject = commit["body"].splitlines()[0] if commit["body"] else ""
+    for entry in exemptions or []:
+        if check not in (entry.get("checks") or []):
+            continue
+        if any(fnmatch.fnmatchcase(commit["author"].lower(), pat.lower())
+               for pat in entry.get("names", []) or []):
+            return True
+        if any(fnmatch.fnmatchcase(commit["email"].lower(), pat.lower())
+               for pat in entry.get("emails", []) or []):
+            return True
+        domain = commit["email"].rsplit("@", 1)[-1].lower()
+        if any(fnmatch.fnmatchcase(domain, pat.lower().lstrip("@"))
+               for pat in entry.get("domains", []) or []):
+            return True
+        if any(subject.lower().startswith(pat.lower())
+               for pat in entry.get("subject_prefixes", []) or []):
+            return True
+        if any(marker.lower() in commit["body"].lower()
+               for marker in entry.get("body_contains", []) or []):
+            return True
+    return False
+
+
+def check_dco(commits, mode, exemptions=None):
     if not commits:
         return Check("dco", "SKIP", "no non-merge commits beyond base")
+    exempt = [c for c in commits if _author_exempt(c, exemptions)]
+    commits = [c for c in commits if c not in exempt]
+    if not commits:
+        return Check("dco", "PASS",
+                     "all %d commit(s) exempt from DCO by preset "
+                     "author_exemptions" % len(exempt))
     bad = []
     for c in commits:
         signed = [ln for ln in c["body"].splitlines()
@@ -140,7 +198,9 @@ def check_dco(commits, mode):
                      "git commit --amend -s  # per commit; for a stack: "
                      "git rebase --exec 'git commit --amend -s --no-edit' <base>")
     return Check("dco", "PASS",
-                 "all %d commit(s) carry Signed-off-by" % len(commits))
+                 "all %d commit(s) carry Signed-off-by%s"
+                 % (len(commits),
+                    " (%d exempt)" % len(exempt) if exempt else ""))
 
 
 def _signature_header(repo, sha):
@@ -215,6 +275,13 @@ def check_behind(repo, base, branch, mode, stale_days):
     freshness = ""
     if age is not None:
         freshness = "; local %s last fetched %.1f day(s) ago" % (base, age)
+    if ahead > LARGE_AHEAD_COMMITS:
+        # History ranges contain upstream commits: DCO/signature/size
+        # findings then describe other people's history, not this PR.
+        freshness += ("; note: %d commits ahead looks like a history "
+                      "range or very large branch, not a single PR — "
+                      "results include upstream history; consider "
+                      "checking a narrower range" % ahead)
     if behind > 0:
         return Check("behind", _mode_status(mode),
                      "branch is %d commit(s) behind %s (%d ahead)%s"
@@ -277,6 +344,7 @@ class ScanResult:
         self.scanned_lines = 0
         self.fail_count = 0
         self.warn_count = 0
+        self.skipped_files = 0
 
     def merge(self, other):
         self.hits.extend(other.hits)
@@ -284,6 +352,7 @@ class ScanResult:
         self.scanned_lines += other.scanned_lines
         self.fail_count += other.fail_count
         self.warn_count += other.warn_count
+        self.skipped_files += other.skipped_files
         return self
 
 
@@ -316,11 +385,107 @@ def _record_hit(result, location, label, level):
         result.hits.append((location, label, level))
 
 
+_PLACEHOLDER_VALUE = re.compile(
+    r"(?i)(^|[-_./ ])(fixture|example|fake|dummy|placeholder|changeme"
+    r"|sample|test|mock|stub|redacted)([-_./ ]|$)|^your[-_]|^x{4,}"
+    r"|not[-_ ]a[-_ ]real")
+_QUOTED_VALUE = re.compile(r"[:=]\s*['\"]([^'\"]*)['\"]")
+
+
+def _hit_level(path, text, label):
+    """FAIL only for credential-shaped strings in real code paths.
+    Test/example/docs paths and placeholder values downgrade to WARN
+    (still reported, never silent)."""
+    if path and (TEST_PATH.search(path) or EXAMPLE_PATH.search(path)):
+        return "warn"
+    if label == "Hardcoded password/secret":
+        m = _QUOTED_VALUE.search(text)
+        if m and _PLACEHOLDER_VALUE.search(m.group(1).strip()):
+            return "warn"
+    if PLACEHOLDER.search(text):
+        return "warn"
+    return "fail"
+
+
+_KEY_BODY = re.compile(rb"^[A-Za-z0-9+/]{40,}={0,2}$")
+_KEY_END = re.compile(rb"-----END (?:RSA |EC |OPENSSH |PGP )?PRIVATE KEY-----")
+_PEM_HEADER = re.compile(rb"^[A-Za-z-]+:\s*\S")
+
+
+def _same_line_key_body(content):
+    """Header and base64 body on one line (escaped PEM in JSON/config)."""
+    m = re.search(rb"PRIVATE KEY-----", content)
+    if not m:
+        return False
+    return bool(re.search(rb"[A-Za-z0-9+/]{40,}={0,2}",
+                          content[m.end():]))
+
+
+class _PendingKey:
+    """A BEGIN PRIVATE KEY header whose body has not been seen yet.
+    Docs that merely mention the header are not a leaked key: FAIL
+    requires a following base64 body line; header-only is WARN."""
+
+    def __init__(self, location, path, text):
+        self.location, self.path, self.text = location, path, text
+        self.age = 0
+
+    def flush(self, result, body_found):
+        if body_found:
+            _record_hit(result, self.location, "Private key block",
+                        _hit_level(self.path, self.text,
+                                   "Private key block"))
+        else:
+            _record_hit(result, self.location,
+                        "Private key header only (no key body)", "warn")
+
+
+def _scan_added_line(result, content, cur_file, cur_line, source, pending):
+    """Scan one added line; returns the pending private-key header
+    state (a header is only judged once following lines show whether
+    a key body follows)."""
+    stripped = content.strip().strip(b"\"\'")
+    if pending is not None:
+        if _KEY_BODY.match(stripped):
+            pending.flush(result, body_found=True)
+            return None
+        if _KEY_END.search(content):
+            pending.flush(result, body_found=False)
+            return None
+        if not stripped or _PEM_HEADER.match(stripped):
+            pending.age += 1
+            if pending.age <= 3:
+                return pending
+        pending.flush(result, body_found=False)
+        pending = None
+    if len(content) <= LONG_LINE and not BLOCK_PREFILTER.search(content):
+        return pending
+    for label in _line_labels(content):
+        text = content[:4096].decode("utf-8", "replace")
+        location = "%s:%d [%s, %s]" % (cur_file, cur_line, label, source)
+        if label == "Private key block":
+            if _same_line_key_body(content):
+                _record_hit(result, location, label,
+                            _hit_level(cur_file, text, label))
+            elif pending is None:
+                pending = _PendingKey(location, cur_file, text)
+            continue
+        _record_hit(result, location, label,
+                    _hit_level(cur_file, text, label))
+    return pending
+
+
 def _scan_diff_lines(lines, source):
-    """Stream-scan unified-diff lines (bytes iterable). Only added lines
-    are pattern-matched; the diff is never held in memory whole."""
+    """Stream-scan unified-diff lines (bytes iterable). Only added
+    lines are pattern-matched, behind a cheap literal gate;
+    lockfile/generated files are skipped and counted. The diff is
+    never held in memory whole. (Block-level prefiltering was
+    measured slower on a 224 MB real diff: credential literals are
+    dense enough that most blocks match anyway.)"""
     result = ScanResult()
     cur_file, cur_line, scanned_bytes = None, 0, 0
+    cur_skipped = False
+    pending = None
     for raw in lines:
         result.scanned_lines += 1
         scanned_bytes += len(raw)
@@ -328,36 +493,36 @@ def _scan_diff_lines(lines, source):
                 scanned_bytes > MAX_SCAN_BYTES:
             result.truncated = True
             break
-        line = raw.rstrip(b"\r\n")
-        if line.startswith(b"+++ "):
-            name = line[4:]
+        if raw.startswith(b"+++ "):
+            if pending is not None:
+                pending.flush(result, body_found=False)
+                pending = None
+            name = raw[4:].rstrip(b"\r\n")
             if name.startswith(b"b/"):
                 name = name[2:]
-            # git quotes unusual paths; strip quotes/tab suffix crudely
             cur_file = name.split(b"\t")[0].strip(b'"').decode(
                 "utf-8", "replace")
+            cur_skipped = bool(cur_file
+                               and SKIP_SCAN_PATH.search(cur_file))
+            if cur_skipped:
+                result.skipped_files += 1
             continue
-        if line.startswith(b"@@ "):
-            m = re.match(rb"@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@", line)
+        if raw.startswith(b"@@ "):
+            if pending is not None:
+                pending.flush(result, body_found=False)
+                pending = None
+            m = re.match(rb"@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@", raw)
             if m:
                 cur_line = int(m.group(1))
             continue
-        if line[:1] == b"+" and not line.startswith(b"+++"):
-            content = line[1:]
-            # cheap gate before chunking/decoding
-            if len(content) <= LONG_LINE and \
-                    not SECRET_PREFILTER.search(content):
-                cur_line += 1
-                continue
-            for label in _line_labels(content):
-                text = content[:4096].decode("utf-8", "replace")
-                level = "warn" if (cur_file and TEST_PATH.search(cur_file)
-                                   or PLACEHOLDER.search(text)) else "fail"
-                _record_hit(result,
-                            "%s:%d [%s, %s]" % (cur_file, cur_line,
-                                                label, source),
-                            label, level)
+        if raw[:1] == b"+" and raw[1:3] != b"++":
+            if not cur_skipped:
+                pending = _scan_added_line(
+                    result, raw[1:].rstrip(b"\r\n"), cur_file,
+                    cur_line, source, pending)
             cur_line += 1
+    if pending is not None:
+        pending.flush(result, body_found=False)
     return result
 
 
@@ -371,20 +536,39 @@ def _git_diff_scan(repo, args, source):
     """Run git diff and stream its stdout through the scanner.
     --no-renames/--no-ext-diff/--no-textconv: rename detection is the
     expensive part on huge branches and textconv would execute
-    user-configured drivers on untrusted content."""
-    proc = subprocess.Popen(
+    user-configured drivers on untrusted content. When grep is
+    available it pre-filters to header/added lines in C (roughly
+    halves the lines Python touches on large branches); without it
+    the scanner reads the diff directly, same results."""
+    import shutil
+    git = subprocess.Popen(
         ["git", "-C", repo, "diff", "--unified=0", "--no-color",
          "--no-renames", "--no-ext-diff", "--no-textconv"] + args,
         stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    grep = None
+    stream = git.stdout
+    if shutil.which("grep"):
+        grep = subprocess.Popen(
+            ["grep", "-aE", r"^(\+\+\+ |@@ |\+)"],
+            stdin=git.stdout, stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL)
+        git.stdout.close()
+        stream = grep.stdout
     try:
-        result = _scan_diff_lines(proc.stdout, source)
+        result = _scan_diff_lines(stream, source)
         if result.truncated:
-            proc.kill()
-        _, stderr = proc.communicate(timeout=30)
+            git.kill()
+            if grep:
+                grep.kill()
+        if grep:
+            grep.communicate(timeout=30)
+        _, stderr = git.communicate(timeout=30)
     except Exception:
-        proc.kill()
+        git.kill()
+        if grep:
+            grep.kill()
         raise
-    if proc.returncode not in (0, -9) and not result.truncated:
+    if git.returncode not in (0, -9) and not result.truncated:
         raise RuntimeError("git diff failed: %s"
                            % stderr.decode("utf-8", "replace")[:200])
     return result
@@ -396,6 +580,9 @@ def _scan_untracked(repo, rel):
     oversized files hit the same caps and report truncation."""
     path = os.path.join(repo, rel)
     result = ScanResult()
+    if SKIP_SCAN_PATH.search(rel):
+        result.skipped_files += 1
+        return result
     try:
         fh = open(path, "rb")
     except OSError:
@@ -403,6 +590,7 @@ def _scan_untracked(repo, rel):
         return result
     with fh:
         scanned_bytes = 0
+        pending = None
         for lineno, raw in enumerate(fh, 1):
             result.scanned_lines += 1
             scanned_bytes += len(raw)
@@ -410,16 +598,11 @@ def _scan_untracked(repo, rel):
                     scanned_bytes > MAX_SCAN_BYTES:
                 result.truncated = True
                 break
-            content = raw.rstrip(b"\r\n")
-            if len(content) <= LONG_LINE and \
-                    not SECRET_PREFILTER.search(content):
-                continue
-            for label in _line_labels(content):
-                text = content[:4096].decode("utf-8", "replace")
-                level = "warn" if (TEST_PATH.search(rel)
-                                   or PLACEHOLDER.search(text)) else "fail"
-                _record_hit(result, "%s:%d [%s, untracked]"
-                            % (rel, lineno, label), label, level)
+            pending = _scan_added_line(
+                result, raw.rstrip(b"\r\n"), rel, lineno, "untracked",
+                pending)
+        if pending is not None:
+            pending.flush(result, body_found=False)
     return result
 
 
@@ -445,6 +628,8 @@ def check_secrets(repo, merge_base, branch, mode):
                   "NOT scanned" % (MAX_SCAN_LINES,
                                     MAX_SCAN_BYTES // (1024 * 1024))
                   ) if total.truncated else ""
+    skip_note = ("; %d lockfile/generated file(s) skipped"
+                 % total.skipped_files) if total.skipped_files else ""
     if total.fail_count:
         return Check("secrets", _mode_status(mode),
                      "possible leaked credential(s) in added lines: %s%s%s"
@@ -452,26 +637,29 @@ def check_secrets(repo, merge_base, branch, mode):
                         ("; plus %d test/fixture-looking hit(s) at WARN "
                          "level" % total.warn_count)
                         if total.warn_count else "",
-                        trunc_note),
+                        trunc_note + skip_note),
                      "remove the value, rotate/revoke it if it was ever "
                      "real, and rewrite the commit; never push a real secret")
     if total.warn_count or total.truncated:
         parts = []
         if warns:
             parts.append("credential-shaped string(s) only in "
-                         "test/fixture paths or placeholder-looking "
-                         "lines: %s" % "; ".join(h[0] for h in warns[:10]))
+                         "test/example/docs paths, placeholder-looking "
+                         "lines, or private-key headers without a key "
+                         "body: %s" % "; ".join(h[0] for h in warns[:10]))
         if total.truncated:
             parts.append("scan truncated (%d lines scanned); the rest "
                          "was not checked" % total.scanned_lines)
+        if skip_note:
+            parts.append(skip_note.lstrip("; "))
         return Check("secrets", "WARN", "; ".join(parts),
                      "confirm fixtures are fake; if truncated, scan the "
                      "remainder with gitleaks before pushing")
     return Check("secrets", "PASS",
                  "no known credential pattern in committed/staged/unstaged/"
-                 "untracked changes (%d diff lines streamed; lightweight "
-                 "patterns only; for depth use gitleaks)"
-                 % total.scanned_lines)
+                 "untracked changes (%d diff lines streamed%s; "
+                 "lightweight patterns only; for depth use gitleaks)"
+                 % (total.scanned_lines, skip_note))
 
 
 def check_title(title, mode):

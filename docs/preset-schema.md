@@ -1,4 +1,4 @@
-# Preset schema v2
+# Preset schema v3
 
 [中文摘要](#中文摘要) · Examples: built-ins in `src/pawlish/preset_data/` (`pawlish --list-presets`)
 
@@ -99,6 +99,8 @@ target = "minor"
 required_sections = ["Summary", "Test plan"]
 forbidden_sections = ["# Summary"]
 checklist_must_check = true
+checklist_required_first_n = 5     # schema v3: only first N required,
+checklist_section = "Checklist"    # rest if-applicable (Django)
 exactly_one_groups = ["Type of change"]
 min_description_words = 20
 placeholders = ["[REPLACE ME]"]
@@ -174,6 +176,21 @@ autonomous_forbidden = true
 first_time_agent_forbidden = false
 severity = "warn"
 
+[[author_exemptions]]              # schema v3: exempt commits from checks
+checks = ["dco"]
+names = ["*[bot]"]                 # fnmatch on author name
+emails = ["bot@example.com"]       # fnmatch on author email
+domains = ["example.com"]          # fnmatch on email domain
+subject_prefixes = ["deps:"]       # commit subject prefix
+body_contains = ["Backport-PR-URL:"]  # marker anywhere in message
+
+[[conditional_sections]]           # schema v3: checked box -> section
+when_section = "AI Assistance Disclosure (REQUIRED)"
+when_checked_contains = "If AI tools were used"  # substring, any case
+require_section = "AI Assistance Disclosure (REQUIRED)"
+min_words = 5                      # prose words in that section only,
+                                   # checkbox lines excluded
+
 [process]
 design_gate = "none"
 # none | kip | rfc | proposal | actionable_issue |
@@ -209,6 +226,18 @@ severity = "warn"
   `pawlish record -- make lint`.
 - **Heuristics default to WARN** (size, trivial, test pairing,
   companion/generated). Deterministic rules can be `fail`.
+- **Checklist first-N (v3).** `checklist_required_first_n` requires
+  only the first N boxes (optionally scoped by `checklist_section`);
+  later items are if-applicable and never reported. N=0 disables;
+  fewer items than N is itself an issue.
+- **Author exemptions (v3).** `[[author_exemptions]]` exempts commits
+  from named checks by author name/email/domain fnmatch, subject
+  prefix, or a body marker (bot/deps/backport DCO exemptions).
+  Identity is matched, never guessed; unconfigured means no exemption.
+- **Conditional sections (v3).** `[[conditional_sections]]` triggers
+  when a checked box in `when_section` contains
+  `when_checked_contains`; then `require_section` must exist and hold
+  at least `min_words` prose words counted in that section only.
 - **Labels** for label-gated release notes / routing come from
   `--labels 'a,b'`; without it those checks report UNKNOWN, not FAIL.
 - Python 3.10 uses a built-in TOML-subset parser (sections, table
@@ -224,5 +253,7 @@ preset 是描述「这个仓库真正强制什么」的 TOML 文件。没配置�
 反极性是一等公民：`ai.mode="forbidden_trailer"` 时有 AI trailer
 才 FAIL、无披露不报；`none_unknown`/`free` 永不报告。
 `[[commands]]` 只核对 record 记录、绝不执行（preset 是不可信输入）。
-启发式检查默认 WARN。完整字段与示例见上文与
-内置 `preset_data/`（kubernetes/go/django 等 15 个，政策只用已核实内容；贡献指南见 preset-contributing.md）。
+启发式检查默认 WARN。v3 新增：checklist 前 N 项必填（其余
+if-applicable）、作者/提交豁免（bot/deps/backport 免 DCO 等）、
+条件必填节（勾选触发、字数按节计）。完整字段与示例见上文与
+内置 `preset_data/`（kubernetes/go/django 等 16 个，政策只用已核实内容；贡献指南见 preset-contributing.md）。

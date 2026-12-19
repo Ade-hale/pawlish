@@ -3,7 +3,7 @@
 # {submitting-patches,working-with-git,committing-code}.txt, DSF CLA page.
 # Verified: AI disclosure exactly-one checkbox, >=5 words only when AI used
 # (plus Branch description >=5 words), checklist first 5 of 9 bot-enforced
-# (rest if-applicable -- not expressible, so checklist_must_check stays off),
+# (rest if-applicable; expressed via checklist_required_first_n),
 # target main, commit "Fixed #xxxxx -- Past tense." (Refs when not closing),
 # 72-col soft limit, DSF CLA optional, release notes are file entries in
 # docs/releases/A.B.txt, trivial PRs may skip the Trac ticket (<80 lines).
@@ -48,17 +48,23 @@ severity = "warn"
 [pr_body]
 required_sections = ["Trac ticket number", "Branch description", "AI Assistance Disclosure (REQUIRED)", "Checklist"]
 exactly_one_groups = ["AI Assistance Disclosure (REQUIRED)"]
-min_description_words = 5
+checklist_required_first_n = 5
+checklist_section = "Checklist"
 issue_link_mode = "warn"
 release_note = "none"
 screenshots_when_globs = ["django/contrib/admin/**", "**/*.css", "**/*.js"]
 screenshot_variants = ["light", "dark"]
 severity = "fail"
 
+[[conditional_sections]]
+when_section = "AI Assistance Disclosure (REQUIRED)"
+when_checked_contains = "If AI tools were used"
+require_section = "AI Assistance Disclosure (REQUIRED)"
+min_words = 5
+
 [ai]
 mode = "required_section"
 section_name = "AI Assistance Disclosure (REQUIRED)"
-min_description_words = 5
 autonomous_forbidden = true
 severity = "fail"
 

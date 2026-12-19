@@ -103,7 +103,8 @@ def run_check(args):
     if preset.mode("dco") != "off" or legal.get("mode") == "dco":
         results.append(C.check_dco(
             commits, preset.mode("dco")
-            if preset.mode("dco") != "off" else "required"))
+            if preset.mode("dco") != "off" else "required",
+            exemptions=preset.table_array("author_exemptions")))
     add("verified", lambda: C.check_verified(repo, commits,
                                              preset.mode("verified")))
     add("behind", lambda: C.check_behind(repo, base, args.branch,
@@ -126,7 +127,8 @@ def run_check(args):
     if preset.mode("title") != "off" or title:
         results.append(M.check_title_v2(title, preset, changed_paths))
     pr_body = preset.section("pr_body")
-    semantic_keys = {"checklist_must_check", "exactly_one_groups",
+    semantic_keys = {"checklist_must_check", "checklist_required_first_n",
+                     "exactly_one_groups",
                      "placeholders", "forbidden_sections",
                      "min_description_words", "required_commands",
                      "required_sections"}
@@ -138,6 +140,7 @@ def run_check(args):
                                         else "warn"))
     if preset.mode("body_semantics") != "off" or \
             semantic_keys & set(pr_body) or \
+            preset.table_array("conditional_sections") or \
             any(k.startswith(("command_values_", "field_enums_"))
                 for k in pr_body):
         results.append(M.check_body_semantics(preset, body, title))

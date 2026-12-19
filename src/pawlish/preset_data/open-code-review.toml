@@ -1,0 +1,61 @@
+# alibaba/open-code-review -- verified 2026-12-19 against a local
+# checkout: CONTRIBUTING.md, .github/pull_request_template.md,
+# scripts/{add,verify}-license.sh, .github/workflows/pr-commit-policy.yml
+# (existence + CONTRIBUTING summary of it).
+# Verified: Alibaba CLA required before merge (bot prompts on first PR),
+# Conventional Commits for PR title and every commit, no skip-ci markers
+# in title/commit messages, SPDX Apache-2.0 license header on new source
+# files (.go/.js/.mjs/.ts/.tsx/.kt/.kts/.sh/.py/.css), PR template
+# sections + Type of Change / tested / Checklist boxes, AI use must be
+# disclosed with tool/model in the initial issue or PR and commits must
+# not be attributed to AI (no Assisted-by/Co-developed-by trailers),
+# target main, issue first for significant changes.
+# Unverified: exact Conventional type whitelist (CONTRIBUTING shows
+# examples only, so the default type set is used), changelog/release
+# note form, draft policy, size limits, labels. Left unconfigured.
+name = "open-code-review"
+description = "OpenCodeReview: Alibaba CLA, Conventional Commits, SPDX headers, AI disclosure with tool/model."
+last_verified = "2026-12-19"
+notes = "CLA signing is prompted by a bot on the first PR; pawlish cannot verify it locally."
+
+[checks]
+worktree = "warn"
+behind = "warn"
+conflicts = "required"
+secrets = "required"
+proof = "warn"
+
+[legal]
+mode = "cla"
+cla_names = ["Alibaba Open Source CLA"]
+license_header = "required"
+license_header_extensions = [".go", ".js", ".mjs", ".ts", ".tsx", ".kt", ".kts", ".sh", ".py", ".css"]
+license_header_template = "SPDX-License-Identifier: Apache-2.0"
+
+[title]
+grammar = "conventional"
+severity = "fail"
+
+[commits]
+grammar = "conventional"
+forbidden_patterns = ["skip-ci"]
+severity = "fail"
+
+[branch]
+target = "main"
+severity = "warn"
+
+[pr_body]
+required_sections = ["Description", "Type of Change", "How Has This Been Tested?", "Checklist", "Related Issues"]
+exactly_one_groups = ["Type of Change"]
+issue_link_mode = "warn"
+release_note = "none"
+severity = "warn"
+
+[ai]
+mode = "should_disclose"
+autonomous_forbidden = true
+severity = "warn"
+
+[process]
+design_gate = "issue_first"

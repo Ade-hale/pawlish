@@ -123,6 +123,8 @@ repos:
 The hook runs at the `pre-push` stage by default (commit-based checks
 need commits); override `stages:` if you want it earlier.
 
+📖 Docs: [Manual](docs/manual.md) · [Integration guide](docs/integration.md)
+
 ## ✅ Checks
 
 | check | what it verifies |
@@ -152,11 +154,11 @@ need commits); override `stages:` if you want it earlier.
 Every check reports `PASS / FAIL / WARN / UNKNOWN / SKIP`. `UNKNOWN` means
 "could not determine" and is never silently counted as a pass.
 
-## 🏯 Presets — 15 大门派，15 套门规
+## 🏯 Presets — 16 大门派，16 套门规
 
 Policy checks are **preset-gated**: with the generic preset, pawlish does
 not guess that your repo wants DCO or Verified. Every school has its
-own house rules — 15 大门派，15 套门规 — and there are 15 built-in
+own house rules — 16 大门派，16 套门规 — and there are 16 built-in
 presets (`pawlish --list-presets`, or `pawlish presets --json`). Each is
 a plain TOML file whose header cites first-hand sources and a
 `last_verified` date; unverified policy is left `off` with a note, never
@@ -174,6 +176,7 @@ adding `preset_data/<repo>.toml` — see
 | `kubernetes` | cla | imperative_no_prefix | required_section | fenced_block | master | 2026-12-18 |
 | `liquibase` | none | free | none_unknown | none | - | 2026-12-17 |
 | `node` | dco | subsystem_prefix | should_disclose | none | main | 2026-12-18 |
+| `open-code-review` | cla | conventional | should_disclose | none | main | 2026-12-19 |
 | `openclaw` | none | free | none_unknown | none | - | 2026-12-17 |
 | `pytorch` | cla | free | human_accountability | label | main | 2026-12-18 |
 | `react` | cla | free | none_unknown | none | main | 2026-12-18 |
@@ -244,8 +247,11 @@ output before pasting it anywhere public.
 - **Secret scanning is lightweight** (a small pattern set), streamed
   line-by-line so huge diffs stay bounded in memory (caps: 2M lines /
   512 MB per scan; hitting a cap is an explicit WARN, never a silent
-  PASS). Test/fixture paths and placeholder-looking lines are
-  downgraded to WARN. Committed binary content is not emitted by
+  PASS). Test/example/docs paths, placeholder-looking values, and
+  private-key headers without a key body are downgraded to WARN
+  (still reported, never silent); lockfiles and generated output
+  are skipped and counted in the result. Committed binary content
+  is not emitted by
   `git diff` and so is not scanned; untracked files are scanned as
   bytes. For depth, use [gitleaks](https://github.com/gitleaks/gitleaks).
 - **Base freshness is per-ref where possible**: `FETCH_HEAD` counts

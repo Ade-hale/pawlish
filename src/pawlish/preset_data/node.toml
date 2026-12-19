@@ -1,8 +1,9 @@
 # nodejs/node -- verified 2026-12-18: CONTRIBUTING.md,
 # doc/contributing/{pull-requests,ai-guidelines,large-pull-requests}.md,
 # .github/PULL_REQUEST_TEMPLATE.md (all comments), commit-lint workflow.
-# Verified: DCO 1.1 per commit (bot/deps/release/backport exempt --
-# not expressible), subsystem: lowercase imperative subject <=72
+# Verified: DCO 1.1 per commit (bot/deps/backport exempt via
+# [[author_exemptions]] below; release-commit exemption shape
+# unverified, left unconfigured), subsystem: lowercase imperative subject <=72
 # (<=50 preferred), body wrap 72, Fixes:/Refs: full URL in PR body
 # (landing adds trailers; Closes:/Resolved: accepted, recorded as
 # Fixes:), rebase not merge, no squash during review, AI should
@@ -27,6 +28,12 @@ proof = "warn"
 [legal]
 mode = "dco"
 required_trailers = ["Signed-off-by"]
+
+[[author_exemptions]]
+checks = ["dco"]
+names = ["*[bot]"]
+subject_prefixes = ["deps:"]
+body_contains = ["Backport-PR-URL:"]
 
 [title]
 grammar = "subsystem_prefix"
