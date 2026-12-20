@@ -41,6 +41,21 @@ or rewrites anything.
   which requires AI disclosure. Every house, its own rules.</sub>
 </p>
 
+### Less work for maintainers, full responsibility for submitters
+
+Large repositories are tightening their contribution rules: no
+unsupervised automated submissions, no shifting responsibility onto
+tools, and low-effort volume can mean a permanent ban. Maintainers do
+not need more pull requests. They need pull requests they can
+understand, verify, and hold someone accountable for.
+
+Pawlish does that work before submission: it checks the change against
+the target repository's own rules, binds test proof to the current HEAD
+and marks it stale when it expires, and states plainly what was not
+verified. Review comes after the gate, not instead of it. What a
+maintainer opens is a submission that has already checked itself, with
+evidence attached and responsibility clear.
+
 ## ⚔️ How it works
 
 ```mermaid
