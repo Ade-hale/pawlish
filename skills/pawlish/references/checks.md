@@ -28,7 +28,7 @@ assumes no repository policy.
 | `command_coverage` | preset commands recorded fresh at HEAD | WARN: missing/stale/failed record | `pawlish record -- <command>`; preset commands are never executed by pawlish |
 | `pr_size`/`media_evidence`/`breaking_change` | size/trivial/stack, UI screenshots, breaking declaration | WARN mostly | split PR, attach screenshots, declare breaking impact |
 | `process_reminders` | design gate/draft/labels, external-PR policy, occupancy recheck | WARN only | confirm prerequisites; closed/collaborator-only repos: do not open a fix PR; recheck occupancy (closed_by incl. forks, number+keyword PR search, body end, all comments) before starting and pushing |
-| `path_rules` coverage balance | production vs test added lines (`test_line_ratio_min`) | WARN: thin tests vs new code | cover every new branch; patch-coverage gates bounce this even when tests pass |
+| `path_rules` coverage balance | production vs test added lines (`test_line_ratio_min`) | WARN: thin tests vs new code | cover every new branch; patch-coverage gates bounce this even when tests pass; `coverage_gate=required` makes it FAIL, `warn` is warning-only |
 
 Exit codes (`check`): 0 = no FAIL (`--strict`: WARN/UNKNOWN also 1),
 1 = FAIL, 2 = usage/environment error. `record` returns the recorded

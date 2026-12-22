@@ -68,6 +68,13 @@ section_name = "AI Assistance Disclosure (REQUIRED)"
 autonomous_forbidden = true
 severity = "fail"
 
+[path_rules]
+# Coverage is warning-only here (sampled 2026-12-22, django #22331);
+# ratio is a pawlish heuristic, not a django threshold.
+test_line_ratio_min = 0.25
+coverage_gate = "warn"
+
 [process]
 design_gate = "issue_first"
 trivial_pr = "allow"
+new_contributor_pr_cap = true

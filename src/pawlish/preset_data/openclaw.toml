@@ -28,6 +28,7 @@ cla = "off"
 required_sections = ["What Problem This Solves", "User Impact", "Why This Change Was Made", "Evidence"]
 issue_link_mode = "warn"
 severity = "fail"
+require_not_tested_declaration = true
 
 [path_rules]
 test_pairing = "warn"

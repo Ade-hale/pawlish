@@ -159,13 +159,20 @@ def check_path_rules(preset, changed, repo=None, merge_base=None,
                 test_added += added
             elif any(path.endswith(ext) for ext in CODE_EXT):
                 prod_added += added
-        if prod_added >= 20 and test_added < prod_added * float(ratio_min):
+        gate = cfg.get("coverage_gate", "warn")
+        if gate != "off" and prod_added >= 20 and \
+                test_added < prod_added * float(ratio_min):
+            if gate == "required":
+                status = "FAIL"
             issues.append(
                 "coverage balance: %d production line(s) added vs %d "
-                "test line(s) (min ratio %.2f); patch-coverage gates "
-                "(codecov/patch) bounce this even when tests pass -- "
-                "cover every new branch" % (prod_added, test_added,
-                                            float(ratio_min)))
+                "test line(s) (min ratio %.2f); coverage gate here is "
+                "%s%s -- cover every new branch"
+                % (prod_added, test_added, float(ratio_min), gate,
+                   " (codecov/patch bounces this even when tests pass)"
+                   if gate == "required" else
+                   " (warning-only in this repo; still state uncovered "
+                   "branches in the proof)"))
     return _issues_check("path_rules", status, issues,
                          "path rules OK (forbidden/frozen/lockfile/tests)",
                          "fix the path issues listed above")
@@ -427,6 +434,22 @@ def check_process_reminders(preset, changed, commit_count, title=None):
                      "comment (a complete patch in comments = taken), "
                      "assignee and no-new-fix-pr labels; a claim "
                      "comment means taken even with no PR")
+    cap = cfg.get("new_contributor_pr_cap")
+    if cap:
+        notes.append("new-contributor PR cap applies%s; check your open "
+                     "PR count in this repo before opening another -- "
+                     "excess PRs can be auto-closed"
+                     % ((" (max %s)" % cap) if isinstance(cap, int)
+                        and not isinstance(cap, bool) else ""))
+    if cfg.get("ok_to_test_gate"):
+        notes.append("ok-to-test gate: CI may not run until a member "
+                     "comments /ok-to-test; skipped/pending checks are "
+                     "not failures -- ask for the gate, do not chase "
+                     "phantom reds")
+    if cfg.get("cla_label_may_conflict"):
+        notes.append("CLA label can contradict the CLA bot; trust the "
+                     "bot status (refresh via its command) over the "
+                     "label alone")
     labels = cfg.get("labels_suggest", []) or []
     if labels:
         notes.append("suggested labels: %s" % ", ".join(labels))

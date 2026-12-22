@@ -39,6 +39,10 @@ _FLAKY_SIGNALS = re.compile(
 _PATH_RE = re.compile(r"[\w.\-]+(?:/[\w.\-]+)+")
 _DOTTED_RE = re.compile(r"\b(?:[a-z_][\w]*\.){2,}[\w$]+")
 _CLASS_RE = re.compile(r"\b[A-Z][A-Za-z0-9]*(?:Test|Tests|Spec|IT)\b")
+_SKIPPED_RE = re.compile(
+    r"(?i)(\bskipped\b|\bcancelled\b|\bcanceled\b|\bneutral\b|"
+    r"action_required|awaiting approval|workflow.*approval|"
+    r"checks? (?:were )?skipped|skipped checks?)")
 _MODULE_RE = re.compile(r":([\w.\-]+)(?::[\w.\-]+)*")
 _TOKEN_RE = re.compile(r"[A-Za-z][A-Za-z0-9_\-]{2,}")
 
@@ -128,6 +132,16 @@ def _package_overlap(dotted, scope):
 def triage_failure(line, scope):
     """Verdict for one failure line against the changed-file scope."""
     line = line.strip()
+    if _SKIPPED_RE.search(line):
+        # Sampling lesson (openclaw #229998): skipped/cancelled/
+        # approval-gated checks are not failures; aggregate separately.
+        return {"failure": line, "verdict": "skipped",
+                "flaky_signal": False,
+                "evidence": ["check state is skipped/cancelled/neutral "
+                             "or awaiting approval, not a failure"],
+                "suggestion": "do not chase it as a red check; if CI "
+                              "must run, ask a maintainer to approve / "
+                              "ok-to-test"}
     fs = failure_scope(line)
     flaky = bool(_FLAKY_SIGNALS.search(line))
     evidence = []
@@ -207,7 +221,7 @@ def triage_failures(lines, changed_paths):
     scope = changed_scope(changed_paths)
     rows = [triage_failure(ln, scope) for ln in lines if ln and ln.strip()]
     counts = {v: sum(1 for r in rows if r["verdict"] == v)
-              for v in ("related", "unrelated", "unknown")}
+              for v in ("related", "unrelated", "unknown", "skipped")}
     return {"changed_files": scope["paths"], "failures": rows,
             "summary": counts}
 
@@ -221,15 +235,20 @@ def check_ci_triage(lines, changed_paths):
         return Check("ci-triage", "UNKNOWN",
                      "no CI failure lines supplied",
                      "pass --ci-failures-file with failing test names")
-    detail = ("%d CI failure(s): %d related, %d unrelated, %d unknown"
+    detail = ("%d CI item(s): %d related, %d unrelated, %d unknown, "
+              "%d skipped (not failures)"
               % (total, counts["related"], counts["unrelated"],
-                 counts["unknown"]))
+                 counts["unknown"], counts.get("skipped", 0)))
     if counts["related"]:
         names = "; ".join(r["failure"][:80] for r in report["failures"]
                           if r["verdict"] == "related")
         return Check("ci-triage", "WARN", detail + " — related: " + names,
                      "fix related failures; unrelated ones are likely "
                      "upstream flaky (re-run / note evidence on the PR)")
+    if counts.get("skipped") and not (
+            counts["related"] or counts["unrelated"] or counts["unknown"]):
+        return Check("ci-triage", "PASS",
+                     detail + " — skipped checks are not failures")
     if counts["unknown"] and not counts["unrelated"]:
         return Check("ci-triage", "UNKNOWN", detail,
                      "failure lines lack identifiable scope; paste full "

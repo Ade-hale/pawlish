@@ -267,10 +267,15 @@ def run_check(args):
                                               "collaborator_only",
                                               "help_wanted_only") \
             or process.get("occupancy_recheck") \
+            or process.get("new_contributor_pr_cap") \
+            or process.get("ok_to_test_gate") \
+            or process.get("cla_label_may_conflict") \
             or process.get("labels_suggest"):
         results.append(F.check_process_reminders(
             preset, changed, len(commits), title))
-    add("proof", lambda: C.check_proof(repo, args.branch, preset.mode("proof")))
+    add("proof", lambda: C.check_proof(repo, args.branch,
+                                       preset.mode("proof"),
+                                       preset=preset, body=body))
     if getattr(args, "ci_failures_file", None):
         try:
             with open(args.ci_failures_file, encoding="utf-8") as fh:
@@ -416,8 +421,9 @@ def run_triage_ci(args):
                 print("  evidence: %s" % ev)
             print("  suggestion: %s" % r["suggestion"])
         c = report["summary"]
-        print("summary: %d related, %d unrelated, %d unknown"
-              % (c["related"], c["unrelated"], c["unknown"]))
+        print("summary: %d related, %d unrelated, %d unknown, %d skipped"
+              % (c["related"], c["unrelated"], c["unknown"],
+                 c.get("skipped", 0)))
         if draft:
             print("\nPR comment draft:\n" + draft)
     return 1 if report["summary"]["related"] else 0
@@ -454,7 +460,10 @@ def run_record(args):
         print("error: record needs a command: pawlish record -- <cmd>",
               file=sys.stderr)
         return 2
-    rec, code = do_record(repo, command, label=args.label)
+    rec, code = do_record(
+        repo, command, label=args.label,
+        kind="negative_control" if args.negative_control else "test",
+        not_tested=args.not_tested)
     print("recorded: %s -> exit %d in %.2fs at %s (.pawlish/records.jsonl)"
           % (rec["command"], code, rec["duration_s"],
              (rec["head"] or "no-commit")[:7]))
@@ -545,6 +554,11 @@ def main(argv=None):
     p = sub.add_parser("record", help="run a test command and record proof")
     p.add_argument("--repo", default=".")
     p.add_argument("--label", default=None)
+    p.add_argument("--negative-control", action="store_true",
+                   help="record a negative control (repro/control run "
+                        "that should fail or stay clean without the fix)")
+    p.add_argument("--not-tested", default=None,
+                   help="declare what was not tested; rendered in proof")
     p.add_argument("command", nargs=argparse.REMAINDER,
                    help="command after --")
     p.set_defaults(fn=run_record)

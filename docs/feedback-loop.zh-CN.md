@@ -48,6 +48,12 @@ not tested；bot 评审被维护者覆盖；skipped≠失败）、kubernetes
 #145252（CLA 标签与 bot 矛盾；ok-to-test 门）、django #22331
 （新贡献者 PR 限额；覆盖率仅警告）、requests #7304（自主 agent
 量产 PR 被关）。已即时反哺：上表 requests/openclaw/grpc-java
-preset。排队中：proof 完整性字段（负对照/未测）、覆盖率
-warn/required 语义、PR 限额与 ok-to-test 流程提醒、citriage
-skipped 聚合。
+preset。排队项已同日实现：proof 完整性字段
+（`record --negative-control`、`--not-tested`、
+`require_negative_control` / `require_not_tested_declaration`）、
+覆盖率 warn/required 语义（`coverage_gate`：grpc-java required、
+django warn）、PR 限额与 ok-to-test 流程提醒
+（`new_contributor_pr_cap`、`ok_to_test_gate`、
+`cla_label_may_conflict`，落在 django/kubernetes preset）、
+citriage skipped 聚合（skipped/cancelled/等批准单独计数，
+不算失败）。

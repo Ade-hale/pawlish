@@ -20,8 +20,13 @@ cla_names = ["Google CLA (EasyCLA)"]
 [path_rules]
 test_pairing = "required"
 test_line_ratio_min = 0.5
+coverage_gate = "required"
 severity = "warn"
 
 [process]
 external_pr = "open"
 occupancy_recheck = true
+
+[pr_body]
+require_negative_control = true
+require_not_tested_declaration = true

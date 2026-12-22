@@ -89,3 +89,5 @@ severity = "warn"
 design_gate = "rfc"
 trivial_pr = "discouraged"
 labels_suggest = ["/kind", "/sig"]
+ok_to_test_gate = true
+cla_label_may_conflict = true

@@ -51,7 +51,7 @@ class FeedbackLessonsTest(unittest.TestCase):
         self.assertEqual(result.status, "FAIL")
         self.assertIn("forbids", result.detail)
 
-    def test_coverage_balance_warns_on_thin_tests(self):
+    def test_coverage_balance_required_gate_fails_on_thin_tests(self):
         with tempfile.TemporaryDirectory() as repo:
             git(repo, "init", "-q", "-b", "main")
             git(repo, "config", "user.email", "t@t")
@@ -72,7 +72,7 @@ class FeedbackLessonsTest(unittest.TestCase):
             result = check_path_rules(
                 preset, {"a.py": "M", "tests/test_a.py": "A"},
                 repo, "main", "feat")
-            self.assertEqual(result.status, "WARN")
+            self.assertEqual(result.status, "FAIL")
             self.assertIn("coverage balance", result.detail)
             self.assertIn("codecov/patch", result.detail)
 

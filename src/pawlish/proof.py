@@ -40,7 +40,7 @@ def latest_record(repo):
     return rows[-1] if rows else None
 
 
-def record(repo, command, label=None):
+def record(repo, command, label=None, kind="test", not_tested=None):
     """Run command, capture tail, redact, bind to HEAD. Returns (record, exit)."""
     if not command:
         raise ValueError("record needs a command: pawlish record -- <cmd>")
@@ -59,9 +59,13 @@ def record(repo, command, label=None):
     tail = "\n".join(tail_lines)
     if len(tail) > MAX_TAIL_CHARS:
         tail = "...[truncated]...\n" + tail[-MAX_TAIL_CHARS:]
+    if kind not in ("test", "negative_control"):
+        raise ValueError("record kind must be test or negative_control")
     rec = {
         "command": redact(" ".join(command)),
         "label": label,
+        "kind": kind,
+        "not_tested": redact(not_tested) if not_tested else None,
         "exit_code": proc.returncode,
         "duration_s": round(duration, 2),
         "head": head,
@@ -87,7 +91,10 @@ def render_proof(repo, branch="HEAD"):
         status = "PASS" if rec.get("exit_code") == 0 else \
             "FAIL (exit %s)" % rec.get("exit_code")
         lines.append("- **%s** `%s` — %s, %.2fs, at commit `%s`%s"
-                     % (rec.get("label") or "test", rec.get("command", ""),
+                     % (rec.get("label") or (
+                         "negative control"
+                         if rec.get("kind") == "negative_control" else "test"),
+                        rec.get("command", ""),
                         status, rec.get("duration_s", 0),
                         (rec.get("head") or "unknown")[:7],
                         " ⚠️ **STALE: HEAD has moved since this was "
@@ -99,8 +106,14 @@ def render_proof(repo, branch="HEAD"):
                       "", "  ```"]
             lines += ["  " + ln for ln in tail.splitlines()]
             lines += ["  ```", "  </details>", ""]
-    lines += ["", "_Recorded with pawlish; output tail is redacted and "
-              "truncated. Not tested: <fill in what was not covered>._", ""]
+    declared = [r["not_tested"] for r in rows if r.get("not_tested")]
+    if declared:
+        lines += ["", "**What was not tested:** "
+                  + "; ".join(dict.fromkeys(declared)), ""]
+    else:
+        lines += ["", "_Recorded with pawlish; output tail is redacted and "
+                  "truncated. Not tested: <fill in what was not covered>._",
+                  ""]
     return "\n".join(lines)
 
 

@@ -816,9 +816,10 @@ def check_issue_link(body, mode):
                  "add a 'Fixes #<issue>' line to the PR body")
 
 
-def check_proof(repo, branch, mode):
-    from .proof import latest_record
-    rec = latest_record(repo)
+def check_proof(repo, branch, mode, preset=None, body=None):
+    from .proof import load_records
+    rows = load_records(repo)
+    rec = rows[-1] if rows else None
     if rec is None:
         return Check("proof", _mode_status(mode),
                      "no recorded test proof (.pawlish/ is empty)",
@@ -829,16 +830,56 @@ def check_proof(repo, branch, mode):
                      "recorded proof is stale: recorded at %s, branch HEAD "
                      "is %s" % ((rec.get("head") or "?")[:7], head[:7]),
                      "pawlish record -- <your test command>  # re-run at HEAD")
-    if rec.get("exit_code") not in (0, None):
+    # Latest *test* record must pass; a negative control may exit
+    # non-zero by design and must not poison the proof.
+    tests = [r for r in rows if r.get("kind") != "negative_control"]
+    latest_test = tests[-1] if tests else None
+    if latest_test is None:
         return Check("proof", _mode_status(mode),
-                     "latest recorded command failed (exit %s): %s"
-                     % (rec.get("exit_code"), rec.get("command", "")[:80]),
+                     "only negative-control proof recorded; no passing "
+                     "test proof at HEAD",
+                     "pawlish record -- <your test command>")
+    if head and latest_test.get("head") != head:
+        return Check("proof", _mode_status(mode),
+                     "recorded test proof is stale (negative control is "
+                     "fresh, tests are not); re-run tests at HEAD",
+                     "pawlish record -- <your test command>")
+    if latest_test.get("exit_code") not in (0, None):
+        return Check("proof", _mode_status(mode),
+                     "latest recorded test failed (exit %s): %s"
+                     % (latest_test.get("exit_code"),
+                        latest_test.get("command", "")[:80]),
                      "fix the failure and re-record")
+    # Proof completeness (2026-12 sampling: grpc-java negative
+    # control, openclaw "What was not tested").
+    cfg = preset.section("pr_body") if preset is not None else {}
+    missing = []
+    if cfg.get("require_negative_control"):
+        fresh = [r for r in rows
+                 if r.get("kind") == "negative_control"
+                 and (not head or r.get("head") == head)]
+        if not fresh:
+            missing.append("no fresh negative-control record "
+                           "(pawlish record --negative-control -- <cmd>)")
+    if cfg.get("require_not_tested_declaration"):
+        declared = any(r.get("not_tested") for r in rows)
+        if not declared and body:
+            declared = bool(re.search(
+                r"(?im)^#{1,6}\s*(what was not tested|not tested|"
+                r"未测|未覆盖)\b.*$\n+\s*\S", body)) or bool(
+                re.search(r"(?i)not tested\s*:\s*\S", body))
+        if not declared:
+            missing.append("no not-tested declaration (record "
+                           "--not-tested '...' or a 'What was not "
+                           "tested' body section)")
+    if missing:
+        return Check("proof", _mode_status(mode),
+                     "proof incomplete: " + "; ".join(missing),
+                     "complete the proof before asking for review")
     return Check("proof", "PASS",
                  "proof recorded at current HEAD (%s), exit 0: %s"
-                 % ((head or "?")[:7], rec.get("command", "")[:80]))
-
-
+                 % ((head or "?")[:7],
+                    latest_test.get("command", "")[:80]))
 def check_cla(preset):
     return Check("cla", "WARN",
                  "preset %s flags a CLA; pawlish cannot verify whether "

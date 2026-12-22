@@ -85,6 +85,9 @@ ENUMS = {
     ("process", "external_pr"): ("open", "closed", "collaborator_only",
                                  "help_wanted_only", "unknown"),
     ("path_rules", "test_pairing"): ("warn", "required", "off"),
+    # Coverage gate semantics differ per repo (2026-12 sampling):
+    # codecov/patch required (grpc-java) vs warning-only (django).
+    ("path_rules", "coverage_gate"): ("warn", "required", "off"),
 }
 SECTIONS = ("checks", "legal", "title", "commits", "branch",
             "branch_routing", "pr_body", "path_rules", "ai", "process")
@@ -130,16 +133,20 @@ SECTION_KEYS = {
                 "screenshot_variants", "api_globs",
                 "breaking_section_required_when_api_changed",
                 "fragment_exempt_globs", "fragment_exempt_labels",
-                "severity"},
+                "require_negative_control",
+                "require_not_tested_declaration", "severity"},
     "path_rules": {"forbidden_paths", "frozen_paths", "test_pairing",
                    "test_globs", "source_globs", "lockfile_pairs",
-                   "api_globs", "test_line_ratio_min", "severity"},
+                   "api_globs", "test_line_ratio_min", "coverage_gate",
+                   "severity"},
     "ai": {"mode", "section_name", "min_description_words",
            "disclaimer_pattern", "autonomous_forbidden",
            "first_time_agent_forbidden", "forbidden_trailer",
            "severity"},
     "process": {"design_gate", "draft_policy", "trivial_pr",
                 "external_pr", "occupancy_recheck",
+                "new_contributor_pr_cap", "ok_to_test_gate",
+                "cla_label_may_conflict",
                 "size_warn_lines", "size_warn_files", "size_fail_lines",
                 "size_fail_files", "trivial_max_lines", "stack_max",
                 "scope_warn_dirs", "labels_suggest", "breaking_api_globs",
@@ -418,6 +425,10 @@ class Preset:
             ("commits", "blank_line_after_subject"),
             ("pr_body", "checklist_must_check"),
             ("pr_body", "breaking_section_required_when_api_changed"),
+            ("pr_body", "require_negative_control"),
+            ("pr_body", "require_not_tested_declaration"),
+            ("process", "ok_to_test_gate"),
+            ("process", "cla_label_may_conflict"),
             ("ai", "autonomous_forbidden"),
             ("ai", "first_time_agent_forbidden"),
         }

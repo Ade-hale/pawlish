@@ -54,7 +54,13 @@ overridden by maintainer; skipped checks ≠ failures), kubernetes
 #145252 (CLA label vs bot contradiction; ok-to-test gate), django
 #22331 (new-contributor PR cap; coverage warning-only), requests
 #7304 (autonomous-agent mass PRs closed). Fed back immediately:
-requests/openclaw/grpc-java presets above. Queued: proof
-completeness fields (negative control / not-tested), coverage
-warn-vs-required semantics, process reminders for PR caps and
-ok-to-test, citriage skipped-aggregation.
+requests/openclaw/grpc-java presets above. Queued items were
+implemented the same day: proof completeness fields
+(`record --negative-control`, `--not-tested`,
+`require_negative_control` / `require_not_tested_declaration`),
+coverage warn-vs-required semantics (`coverage_gate`: grpc-java
+required, django warn), process reminders for PR caps and
+ok-to-test (`new_contributor_pr_cap`, `ok_to_test_gate`,
+`cla_label_may_conflict` on django/kubernetes), and citriage
+skipped-aggregation (skipped/cancelled/approval-gated checks are
+counted separately, never as failures).

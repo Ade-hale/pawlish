@@ -370,7 +370,8 @@ class TestProof(RepoCase):
         self.write("a.py", "x=1\n")
         self.commit("fix: a")
         rec, code = record(self.repo, [sys.executable, "-c",
-                                       "print('3 passed')"])
+                                       "print('3 passed')"],
+                           not_tested="live host")
         self.assertEqual(code, 0)
         text = render_proof(self.repo)
         self.assertIn("3 passed", text)
