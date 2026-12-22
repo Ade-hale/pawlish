@@ -1,0 +1,31 @@
+# Verified 2026-12-20 from CONTRIBUTING + .github/AI_POLICY.md:
+# external PRs welcome, no CLA, failing regression test required;
+# AI policy is strict -- submitter owns copyright and technical
+# responsibility, no LLM Co-Authored-By, unsupervised agentic tools
+# forbidden, slop may mean a permanent ban.
+name = "requests"
+description = "psf/requests: strict AI policy, regression test required, no LLM trailers."
+last_verified = "2026-12-20"
+notes = "High ban risk for low-effort automated submissions; human must own every line."
+
+[checks]
+worktree = "warn"
+behind = "warn"
+conflicts = "required"
+secrets = "required"
+proof = "warn"
+
+[ai]
+mode = "human_accountability"
+autonomous_forbidden = true
+forbidden_trailer = true
+severity = "fail"
+
+[path_rules]
+test_pairing = "required"
+test_line_ratio_min = 0.5
+severity = "warn"
+
+[process]
+external_pr = "open"
+occupancy_recheck = true

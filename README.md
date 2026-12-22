@@ -98,6 +98,10 @@ pawlish check --preset hikaricp --title "fix: preserve filename" \
 # Record test proof bound to HEAD, then emit a paste-ready block
 pawlish record -- python3 -m unittest discover tests
 pawlish proof
+
+# CI red but not your fault? Judge failures against the change scope
+pawlish triage-ci --failure ":grpc-xds:test FooTest FAILED"
+pawlish check --ci-failures-file failures.txt   # same, as a check
 ```
 
 Output formats: terminal (default), `--json`, `--markdown`,
@@ -177,15 +181,16 @@ need commits); override `stages:` if you want it earlier.
 | `pr_size` / `media_evidence` / `breaking_change` | size/trivial/stack, UI screenshots, breaking-change declaration |
 | `proof` | recorded proof exists, passed, and matches current HEAD |
 | `cla` | reminder only — pawlish cannot verify you signed a CLA |
+| `ci-triage` | CI failures judged against the change scope: related vs unrelated upstream flaky, with evidence and a PR comment draft (`triage-ci`) |
 
 Every check reports `PASS / FAIL / WARN / UNKNOWN / SKIP`. `UNKNOWN` means
 "could not determine" and is never silently counted as a pass.
 
-## 🏯 Presets — 19 大门派，19 套门规
+## 🏯 Presets — 23 大门派，23 套门规
 
 Policy checks are **preset-gated**: with the generic preset, pawlish does
 not guess that your repo wants DCO or Verified. Every school has its
-own house rules — 19 大门派，19 套门规 — and there are 19 built-in
+own house rules — 23 大门派，23 套门规 — and there are 23 built-in
 presets (`pawlish --list-presets`, or `pawlish presets --json`). Each is
 a plain TOML file whose header cites first-hand sources and a
 `last_verified` date; unverified policy is left `off` with a note, never

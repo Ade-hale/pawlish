@@ -14,6 +14,7 @@ import sys
 
 from . import checks as C
 from . import filechecks as F
+from . import citriage as T
 from . import messages as M
 from .gitutil import changed_files
 from .gitutil import GitError, find_base, git_out, head_sha, is_repo
@@ -237,7 +238,8 @@ def run_check(args):
     if preset.table_array("generated"):
         results.append(F.check_generated(preset, changed))
     if preset.has_section("path_rules") or preset.table_array("lockfile"):
-        results.append(F.check_path_rules(preset, changed))
+        results.append(F.check_path_rules(preset, changed, repo,
+                                          merge_base, args.branch))
     if legal.get("license_header", "off") != "off" \
             or preset.table_array("license_header"):
         results.append(F.check_license_header(preset, repo, changed))
@@ -261,10 +263,23 @@ def run_check(args):
             preset, changed, title, body, commits))
     if process.get("design_gate", "none") != "none" \
             or process.get("draft_policy") in ("forbidden", "no_triage") \
+            or process.get("external_pr") in ("closed",
+                                              "collaborator_only",
+                                              "help_wanted_only") \
+            or process.get("occupancy_recheck") \
             or process.get("labels_suggest"):
         results.append(F.check_process_reminders(
             preset, changed, len(commits), title))
     add("proof", lambda: C.check_proof(repo, args.branch, preset.mode("proof")))
+    if getattr(args, "ci_failures_file", None):
+        try:
+            with open(args.ci_failures_file, encoding="utf-8") as fh:
+                ci_lines = fh.read().splitlines()
+            results.append(T.check_ci_triage(ci_lines, changed_paths))
+        except OSError as exc:
+            results.append(C.Check("ci-triage", "UNKNOWN",
+                                   "cannot read --ci-failures-file: %s" % exc,
+                                   "point it at a file of failing test names"))
     # CLA: typed legal modes drive the reminder; legal=none/dco silences
     # it even if an old preset left checks.cla on.
     legal_mode = legal.get("mode")
@@ -341,6 +356,71 @@ def run_check(args):
     if args.strict and overall == "WARN":
         return 1
     return 0
+
+
+def run_triage_ci(args):
+    lines = list(args.failure or [])
+    if args.failures_file:
+        try:
+            with open(args.failures_file, encoding="utf-8") as fh:
+                lines += fh.read().splitlines()
+        except OSError as exc:
+            print("error: cannot read --failures-file: %s" % exc,
+                  file=sys.stderr)
+            return 2
+    if not lines and not sys.stdin.isatty():
+        lines = sys.stdin.read().splitlines()
+    lines = [ln for ln in lines if ln.strip()]
+    if not lines:
+        print("error: no failure lines (use --failure, --failures-file, "
+              "or stdin)", file=sys.stderr)
+        return 2
+    changed = list(args.changed or [])
+    if not changed:
+        repo = _repo_root(args.repo)
+        if not os.path.isdir(repo) or not is_repo(repo):
+            print("error: %s is not a git repository "
+                  "(or pass --changed)" % repo, file=sys.stderr)
+            return 2
+        base, found = find_base(repo, args.base or "origin/HEAD")
+        if not found:
+            print("error: base ref %r not found (try --base/--changed)"
+                  % base, file=sys.stderr)
+            return 2
+        try:
+            merge_base = git_out(repo, "merge-base", base,
+                                 args.branch).strip()
+        except GitError as exc:
+            print("error: cannot find merge-base: %s" % exc,
+                  file=sys.stderr)
+            return 2
+        changed = list(changed_files(repo, merge_base, args.branch))
+    report = T.triage_failures(lines, changed)
+    draft = T.comment_draft(report)
+    if args.json:
+        print(json.dumps(dict(report, comment_draft=draft),
+                         indent=2, ensure_ascii=False))
+    elif args.markdown:
+        print("## pawlish ci-triage\n")
+        for r in report["failures"]:
+            print("- **%s** `%s`" % (r["verdict"], r["failure"]))
+            for ev in r["evidence"]:
+                print("  - %s" % ev)
+            print("  - suggestion: %s" % r["suggestion"])
+        if draft:
+            print("\n### PR comment draft\n\n" + draft)
+    else:
+        for r in report["failures"]:
+            print("[%s] %s" % (r["verdict"], r["failure"]))
+            for ev in r["evidence"]:
+                print("  evidence: %s" % ev)
+            print("  suggestion: %s" % r["suggestion"])
+        c = report["summary"]
+        print("summary: %d related, %d unrelated, %d unknown"
+              % (c["related"], c["unrelated"], c["unknown"]))
+        if draft:
+            print("\nPR comment draft:\n" + draft)
+    return 1 if report["summary"]["related"] else 0
 
 
 def run_list_presets(args):
@@ -429,6 +509,9 @@ def main(argv=None):
                    help="read title/body from PR number N via gh (optional)")
     p.add_argument("--base-max-age-days", type=float, default=7.0,
                    help="remote base older than this (by last fetch) is stale")
+    p.add_argument("--ci-failures-file", default=None,
+                   help="file of CI failing test names, one per line; "
+                        "adds ci-triage (related vs upstream flaky)")
     p.add_argument("--strict", action="store_true",
                    help="WARN/UNKNOWN also exit 1")
     fmt = p.add_mutually_exclusive_group()
@@ -441,6 +524,23 @@ def main(argv=None):
                      help="GitHub/Gitea/Forgejo workflow-command "
                           "annotations")
     p.set_defaults(fn=run_check)
+
+    p = sub.add_parser("triage-ci",
+                       help="judge CI failures against the change scope "
+                            "(related vs unrelated upstream flaky)")
+    p.add_argument("--repo", default=".")
+    p.add_argument("--base", default=None)
+    p.add_argument("--branch", default="HEAD")
+    p.add_argument("--failure", action="append",
+                   help="one failing test identifier (repeatable)")
+    p.add_argument("--failures-file", default=None,
+                   help="file of failing test names, one per line")
+    p.add_argument("--changed", action="append",
+                   help="changed file path (repeatable; overrides git diff)")
+    fmt = p.add_mutually_exclusive_group()
+    fmt.add_argument("--json", action="store_true")
+    fmt.add_argument("--markdown", action="store_true")
+    p.set_defaults(fn=run_triage_ci)
 
     p = sub.add_parser("record", help="run a test command and record proof")
     p.add_argument("--repo", default=".")

@@ -20,7 +20,7 @@ AGENT_TRAILER = re.compile(
     r"(?im)^(co-authored-by|generated-by|assisted-by|co-developed-by|"
     r"created with|ai-assisted-by)\s*:.*"
     r"(claude|codex|copilot|chatgpt|gpt|gemini|deepseek|aider|cursor|"
-    r"devin|\bai\b|bot\b|anthropic|openai)")
+    r"devin|\bai\b|\bllm\b|bot\b|anthropic|openai)")
 ANY_TRAILER = re.compile(r"(?im)^([A-Za-z][A-Za-z0-9-]*)\s*:\s*(.+)$")
 
 
@@ -368,6 +368,15 @@ def check_ai_policy(preset, body, commits, legacy_mode=None):
         disclosed = disclosed or \
             _normalize_heading(section) in _body_headings(body)
 
+    # Lesson 2026-12 (psf/requests): a repo can demand human
+    # accountability AND forbid LLM Co-Authored-By trailers; the
+    # trailer ban is orthogonal to the disclosure mode.
+    if ai.get("forbidden_trailer") and trailer_hit:
+        return Check("ai_disclosure", status,
+                     "AI agent trailer present but this repo forbids "
+                     "AI attribution trailers (e.g. LLM Co-Authored-By)",
+                     "remove Co-Authored-By/Generated-by agent trailers "
+                     "from every commit")
     if mode == "forbidden_trailer":
         if trailer_hit:
             return Check("ai_disclosure", status,

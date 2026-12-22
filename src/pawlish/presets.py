@@ -80,6 +80,10 @@ ENUMS = {
         "approved_assigned", "milestone", "issue_first"),
     ("process", "draft_policy"): ("allow", "forbidden", "no_triage"),
     ("process", "trivial_pr"): ("allow", "discouraged"),
+    # Lesson 2026-12: whole repos can be closed to external PRs
+    # (pydantic/hono/zod/openai-java) or help-wanted-only (cli/cli).
+    ("process", "external_pr"): ("open", "closed", "collaborator_only",
+                                 "help_wanted_only", "unknown"),
     ("path_rules", "test_pairing"): ("warn", "required", "off"),
 }
 SECTIONS = ("checks", "legal", "title", "commits", "branch",
@@ -129,11 +133,13 @@ SECTION_KEYS = {
                 "severity"},
     "path_rules": {"forbidden_paths", "frozen_paths", "test_pairing",
                    "test_globs", "source_globs", "lockfile_pairs",
-                   "api_globs", "severity"},
+                   "api_globs", "test_line_ratio_min", "severity"},
     "ai": {"mode", "section_name", "min_description_words",
            "disclaimer_pattern", "autonomous_forbidden",
-           "first_time_agent_forbidden", "severity"},
+           "first_time_agent_forbidden", "forbidden_trailer",
+           "severity"},
     "process": {"design_gate", "draft_policy", "trivial_pr",
+                "external_pr", "occupancy_recheck",
                 "size_warn_lines", "size_warn_files", "size_fail_lines",
                 "size_fail_files", "trivial_max_lines", "stack_max",
                 "scope_warn_dirs", "labels_suggest", "breaking_api_globs",

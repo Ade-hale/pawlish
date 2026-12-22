@@ -1,0 +1,27 @@
+# First-hand (2026-12, PR #13232): Google CLA via EasyCLA required;
+# codecov/patch is a visible gate -- new production lines without
+# proportional test lines go red even when tests/bazel are green.
+name = "grpc-java"
+description = "grpc-java: Google CLA (EasyCLA), patch-coverage gate."
+last_verified = "2026-12-22"
+notes = "CI failures in unrelated modules (xds/interop flakes) happen; triage against change scope before touching code."
+
+[checks]
+worktree = "warn"
+behind = "warn"
+conflicts = "required"
+secrets = "required"
+proof = "warn"
+
+[legal]
+mode = "cla"
+cla_names = ["Google CLA (EasyCLA)"]
+
+[path_rules]
+test_pairing = "required"
+test_line_ratio_min = 0.5
+severity = "warn"
+
+[process]
+external_pr = "open"
+occupancy_recheck = true

@@ -1,10 +1,14 @@
-# Based on first-hand contribution experience (2026-12): review repeatedly
-# requires substantive proof of testing; issue linking expected.
-# DCO / Verified / title-format requirements: NOT verified -> off.
+# First-hand contribution experience (2026-12, PRs #217731/#205415/
+# #206542/#229990): review requires substantive proof; PR template has
+# four required sections and a context check fails without authored
+# "What Problem This Solves" + "Evidence" (label triage:
+# needs-pr-context); issues are claimed within minutes, so occupancy
+# must be rechecked before starting and before pushing.
+# DCO / Verified / title grammar: NOT verified -> off.
 name = "openclaw"
-description = "OpenClaw: proof-heavy review."
-last_verified = "2026-12-17"
-notes = "DCO/Verified/title policy unverified, left off. Proof freshness is the known gate."
+description = "OpenClaw: four-section template, proof-heavy review, fast occupancy."
+last_verified = "2026-12-22"
+notes = "DCO/Verified/title policy unverified, left off. Merge main before pushing: a stale fork base inflates the diff and conflicts."
 
 [checks]
 worktree = "warn"
@@ -19,3 +23,17 @@ ai_disclosure = "off"
 issue_link = "warn"
 proof = "required"
 cla = "off"
+
+[pr_body]
+required_sections = ["What Problem This Solves", "User Impact", "Why This Change Was Made", "Evidence"]
+issue_link_mode = "warn"
+severity = "fail"
+
+[path_rules]
+test_pairing = "warn"
+test_line_ratio_min = 0.5
+severity = "warn"
+
+[process]
+external_pr = "open"
+occupancy_recheck = true

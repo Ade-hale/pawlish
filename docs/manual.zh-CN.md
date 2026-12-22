@@ -385,7 +385,7 @@ proof 标 STALE 或 `check` 里 `proof` 项 FAIL 时，不要改记录、
 
 ## preset 一览与选择
 
-共 19 个内置 preset（以 `pawlish --list-presets` 实际输出为准）：
+共 23 个内置 preset（以 `pawlish --list-presets` 实际输出为准）：
 
 | preset | 适用仓库 | 要点 |
 |---|---|---|

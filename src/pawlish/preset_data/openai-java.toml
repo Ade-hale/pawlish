@@ -1,0 +1,19 @@
+# Verified 2026-12-11 from CONTRIBUTING: PRs are collaborators-only
+# and models are Castiron-generated -- never hand-edit generated
+# code; fixes need a maintainer schema/generator change. External
+# contributors should file a root-cause issue comment instead.
+name = "openai-java"
+description = "openai-java: external fix PRs closed by policy; generated code."
+last_verified = "2026-12-11"
+notes = "Do not open a fix PR. Comment root cause on the issue and let maintainers regenerate."
+
+[checks]
+worktree = "warn"
+behind = "warn"
+conflicts = "required"
+secrets = "required"
+proof = "warn"
+
+[process]
+external_pr = "collaborator_only"
+occupancy_recheck = true

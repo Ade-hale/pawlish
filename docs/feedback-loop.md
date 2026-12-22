@@ -1,0 +1,60 @@
+# Feedback loop: every PR teaches Pawlish
+
+Pawlish grows from real pull requests, not speculation. Two loops:
+
+## 1. Own PRs (every submission)
+
+Run `pawlish check` with the target preset before opening or updating
+any PR, record real tests, and paste fresh proof. When review or CI
+surfaces something Pawlish missed or misjudged, feed it back the same
+day: a preset field, a check, or a regression test — with the PR that
+taught it cited in the preset header / test docstring.
+
+Lessons already fed back (2026-12):
+
+| lesson | source | fed back as |
+|---|---|---|
+| Template four sections, context check | openclaw #206542/#229990 | `openclaw` preset `required_sections` |
+| codecov/patch red while tests green | grpc-java #13232 | `test_line_ratio_min` coverage-balance WARN |
+| CI red from unrelated flakes | grpc-java #13232 | `pawlish triage-ci` scope attribution |
+| External PRs closed by policy | openai-java, pydantic, hono, zod | `[process] external_pr` reminder |
+| Occupancy within minutes, fork claims | openclaw candidates | `[process] occupancy_recheck` checklist |
+| LLM trailer ban + accountability | psf/requests | `[ai] forbidden_trailer` orthogonal to mode |
+| Verified only via web/signed route | HikariCP #2443→#2445 | preset notes + `verified` fix hint |
+| CLA differs per repo | grpc-java, druid | new presets with CLA names |
+
+## 2. Daily typical-PR sampling (proposed, not scheduled)
+
+Once a day, sample 3–5 recent PRs from typical projects across
+languages (Java/Python/Go/TS), preferring merged PRs with bot checks
+and closed/rejected PRs with a stated reason. For each, extract only
+deterministic, reusable signal:
+
+1. **Rule** — template sections, trailer/DCO/CLA, title grammar,
+   generated-file pairs, changelog form, AI policy polarity.
+2. **Failure mode** — what the bot/maintainer actually bounced.
+3. **Encoding** — preset field first; a new check only when no field
+   can express it; always a regression fixture (red + green).
+4. **Verification** — cite the primary source (CONTRIBUTING/template/
+   workflow) and set `last_verified`; never encode policy from a
+   single PR comment alone.
+
+Guardrails: read-only sampling, respect rate limits, no copying PR
+text into fixtures, heuristic checks stay WARN, platform state
+(CLA/labels/occupancy) is reminded as WARN/UNKNOWN — Pawlish never
+guesses it. Scheduling this loop needs the maintainer's explicit
+go-ahead; until then it runs on request.
+
+### First sample round (2026-12-22, read-only, 6 repos)
+
+spring-ai #6899 (triage stall, not template failure), grpc-java
+#13240 (negative control + untested-items declaration + codecov),
+openclaw #229998 (four sections + "What was not tested"; bot review
+overridden by maintainer; skipped checks ≠ failures), kubernetes
+#145252 (CLA label vs bot contradiction; ok-to-test gate), django
+#22331 (new-contributor PR cap; coverage warning-only), requests
+#7304 (autonomous-agent mass PRs closed). Fed back immediately:
+requests/openclaw/grpc-java presets above. Queued: proof
+completeness fields (negative control / not-tested), coverage
+warn-vs-required semantics, process reminders for PR caps and
+ok-to-test, citriage skipped-aggregation.

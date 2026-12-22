@@ -6,6 +6,26 @@ All notable changes to Pawlish （一把过） are documented here. The format f
 
 ## [Unreleased]
 
+### Added
+
+- `pawlish triage-ci`: judge CI failures against the change scope.
+  Given failing test identifiers and the branch diff, each failure is
+  classified related / unrelated / unknown with evidence (module,
+  package, directory and file-stem overlap). Unrelated failures —
+  the classic upstream flaky red check in a sibling module — get a
+  re-run suggestion and a paste-ready PR comment draft carrying the
+  evidence; related failures exit 1. Also available inside
+  `pawlish check --ci-failures-file` as the `ci-triage` check
+  (WARN/UNKNOWN only, never FAIL).
+
+- Feedback loop from real PRs (`docs/feedback-loop.md`): openclaw
+  preset now carries the four-section template; new presets
+  `grpc-java`, `druid`, `requests`, `openai-java` (23 built-ins);
+  `[process] external_pr` + `occupancy_recheck` reminders for
+  policy-closed repos and minute-scale claim races;
+  `test_line_ratio_min` coverage-balance WARN for patch-coverage
+  gates; `[ai] forbidden_trailer` orthogonal to disclosure mode.
+
 ## [0.1.0] - 2026-12-18
 
 First public release. Pawlish — *paw* + *polish*, 中文名「一把过」:

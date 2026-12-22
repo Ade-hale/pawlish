@@ -15,7 +15,7 @@ assumes no repository policy.
 | `secrets` | credential-shaped strings in committed/staged/unstaged/untracked added lines (streamed) | FAIL: real-looking; WARN: test/fixture path, placeholder, or scan truncated | remove + rotate if ever real; confirm fixtures fake; truncated → scan remainder with gitleaks |
 | `title` | Conventional Commits title | FAIL/WARN/UNKNOWN (no title given) | rename to `type(scope): subject`; supply `--title` |
 | `template` | PR body contains template sections (synonyms/case/emoji tolerated) | FAIL/WARN: missing sections; UNKNOWN: no body given | copy template headings into body and fill them; supply `--body-file` |
-| `ai_disclosure` | body discloses AI assistance | FAIL/WARN: none found | add an honest disclosure line |
+| `ai_disclosure` | AI policy with polarity (disclose / forbidden trailer / accountability) | FAIL/WARN per preset mode | follow the preset polarity; never add a disclosure/trailer the repo forbids |
 | `issue_link` | body has `Fixes/Closes/Resolves #N` | FAIL/WARN: none | add the issue link |
 | `proof` | recorded proof exists, exit 0, matches HEAD | FAIL: none / failed / STALE | `pawlish record -- <real test command>` at current HEAD; never fabricate |
 | `cla` | reminder only | WARN: preset flags a CLA | human signs via repo CLA flow; agent cannot verify |
@@ -27,14 +27,15 @@ assumes no repository policy.
 | `license_header` | new files carry required header | WARN/FAIL: missing header | add header to new files |
 | `command_coverage` | preset commands recorded fresh at HEAD | WARN: missing/stale/failed record | `pawlish record -- <command>`; preset commands are never executed by pawlish |
 | `pr_size`/`media_evidence`/`breaking_change` | size/trivial/stack, UI screenshots, breaking declaration | WARN mostly | split PR, attach screenshots, declare breaking impact |
-| `process_reminders` | design gate/draft/labels reminders | WARN only | confirm prerequisites; pawlish cannot verify them |
+| `process_reminders` | design gate/draft/labels, external-PR policy, occupancy recheck | WARN only | confirm prerequisites; closed/collaborator-only repos: do not open a fix PR; recheck occupancy (closed_by incl. forks, number+keyword PR search, body end, all comments) before starting and pushing |
+| `path_rules` coverage balance | production vs test added lines (`test_line_ratio_min`) | WARN: thin tests vs new code | cover every new branch; patch-coverage gates bounce this even when tests pass |
 
 Exit codes (`check`): 0 = no FAIL (`--strict`: WARN/UNKNOWN also 1),
 1 = FAIL, 2 = usage/environment error. `record` returns the recorded
 command's exit code. `proof`: 0 emitted, 1 aborted at preview,
 2 usage error.
 
-Presets: `generic`, `openclaw`, `spring-ai`, `hikaricp`, `liquibase`
-(TOML, `last_verified` dated; unverified policy stays `off`).
+Presets: 23 built-ins (`pawlish --list-presets` is authoritative;
+TOML, `last_verified` dated; unverified policy stays `off`).
 Custom: `--preset-file <path>.toml`. Schema v2 reference:
 `docs/preset-schema.md`; built-in presets: `pawlish --list-presets`.

@@ -1,0 +1,26 @@
+# First-hand (2026-12, PR #6756): Alibaba CLA via cla-assistant;
+# tests live in the bvt package; Java 8 compatible code.
+name = "druid"
+description = "Alibaba Druid: Alibaba CLA, bvt tests, Java 8."
+last_verified = "2026-12-22"
+notes = "CI may run no jobs at all; local subset results must be stated as residuals, not full-suite proof."
+
+[checks]
+worktree = "warn"
+behind = "warn"
+conflicts = "required"
+secrets = "required"
+proof = "warn"
+
+[legal]
+mode = "cla"
+cla_names = ["Alibaba Open Source CLA"]
+
+[path_rules]
+test_pairing = "warn"
+test_line_ratio_min = 0.5
+severity = "warn"
+
+[process]
+external_pr = "open"
+occupancy_recheck = true

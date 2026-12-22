@@ -2,9 +2,9 @@
 # requires Verified (signed) commits; DCO is NOT required.
 name = "hikaricp"
 description = "HikariCP: Verified commits required, base branch dev, no DCO."
-last_verified = "2026-12-17"
+last_verified = "2026-12-22"
 base_branch = "origin/dev"
-notes = "Local signature presence is not GitHub Verified; see README."
+notes = "Local signature is not GitHub Verified. Snapshot/API commits are unsigned on GitHub; only web-editor commits (or a pushed signed commit) show Verified -- plan the route before pushing."
 
 [checks]
 worktree = "warn"

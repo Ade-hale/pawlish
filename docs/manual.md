@@ -419,7 +419,7 @@ and list what was not tested.
 
 ## Presets
 
-19 built-in presets (`pawlish --list-presets` is the source of
+23 built-in presets (`pawlish --list-presets` is the source of
 truth):
 
 | Preset | For | Highlights |

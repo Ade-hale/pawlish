@@ -12,7 +12,7 @@ import os
 import re
 
 from .checks import Check, _body_headings, _normalize_heading
-from .gitutil import diff_stats, head_sha, match_any
+from .gitutil import diff_stats, git_out, head_sha, match_any
 from .messages import _issues_check
 from .proof import load_records
 
@@ -96,7 +96,8 @@ def check_generated(preset, changed):
                          "regenerate instead of hand-editing generated files")
 
 
-def check_path_rules(preset, changed):
+def check_path_rules(preset, changed, repo=None, merge_base=None,
+                     branch=None):
     cfg = preset.section("path_rules")
     status = preset.status_for("path_rules", section="path_rules")
     if status is None:
@@ -137,6 +138,34 @@ def check_path_rules(preset, changed):
                           "bounce untested changes" % ", ".join(code[:3]))
             if pairing == "required":
                 status = "FAIL"
+    # Coverage balance (lesson 2026-12, grpc-java codecov/patch red
+    # while tests were green): test files changing is not enough --
+    # new production lines need test lines in proportion. Heuristic
+    # WARN only; a real coverage report remains the authority.
+    ratio_min = cfg.get("test_line_ratio_min")
+    if ratio_min and repo and merge_base and branch:
+        prod_added = test_added = 0
+        try:
+            numstat = git_out(repo, "diff", "--numstat", "--no-renames",
+                              "%s...%s" % (merge_base, branch))
+        except Exception:
+            numstat = ""
+        for line in numstat.splitlines():
+            parts = line.split("\t")
+            if len(parts) < 3 or not parts[0].isdigit():
+                continue
+            added, path = int(parts[0]), parts[-1].strip().strip('"')
+            if TEST_PATH.search(path):
+                test_added += added
+            elif any(path.endswith(ext) for ext in CODE_EXT):
+                prod_added += added
+        if prod_added >= 20 and test_added < prod_added * float(ratio_min):
+            issues.append(
+                "coverage balance: %d production line(s) added vs %d "
+                "test line(s) (min ratio %.2f); patch-coverage gates "
+                "(codecov/patch) bounce this even when tests pass -- "
+                "cover every new branch" % (prod_added, test_added,
+                                            float(ratio_min)))
     return _issues_check("path_rules", status, issues,
                          "path rules OK (forbidden/frozen/lockfile/tests)",
                          "fix the path issues listed above")
@@ -381,6 +410,23 @@ def check_process_reminders(preset, changed, commit_count, title=None):
         notes.append("repo forbids Draft PRs; open ready-for-review only")
     elif cfg.get("draft_policy") == "no_triage":
         notes.append("draft PRs are not triaged in this repo")
+    external = cfg.get("external_pr")
+    if external in ("closed", "collaborator_only"):
+        notes.append("external PRs are %s in this repo; do not open a "
+                     "fix PR -- route via issue/maintainer instead "
+                     "(policy verified in preset, re-check CONTRIBUTING)"
+                     % external.replace("_", " "))
+    elif external == "help_wanted_only":
+        notes.append("external PRs only for help-wanted issues; confirm "
+                     "the label before starting")
+    if cfg.get("occupancy_recheck"):
+        notes.append("occupancy recheck before starting AND before "
+                     "pushing: closed_by_pull_requests incl. forks, "
+                     "PR search by issue number and by keywords, issue "
+                     "body in full (self-claims hide at the end), every "
+                     "comment (a complete patch in comments = taken), "
+                     "assignee and no-new-fix-pr labels; a claim "
+                     "comment means taken even with no PR")
     labels = cfg.get("labels_suggest", []) or []
     if labels:
         notes.append("suggested labels: %s" % ", ".join(labels))
