@@ -21,6 +21,7 @@ docstring 里注明教会它的 PR。
 | LLM trailer 禁令+担责 | psf/requests | `[ai] forbidden_trailer` 与 mode 正交 |
 | Verified 只有网页/签名路线 | HikariCP #2443→#2445 | preset notes + `verified` 修复提示 |
 | CLA 各仓不同 | grpc-java、druid | 新 preset 带 CLA 名称 |
+| 「Please re-review」不触发机器人重审，ready/proof 标签会掉 | openclaw #205415/#206542 | `[process] review_trigger` 提醒（须发准确触发词） |
 
 ## 2. 每日典型 PR 采样（方案，未建定时）
 

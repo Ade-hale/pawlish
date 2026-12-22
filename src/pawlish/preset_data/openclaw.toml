@@ -4,6 +4,10 @@
 # "What Problem This Solves" + "Evidence" (label triage:
 # needs-pr-context); issues are claimed within minutes, so occupancy
 # must be rechecked before starting and before pushing.
+# Re-review lesson (2026-12-22, #205415/#206542): after merging main
+# into the branch, a comment saying "Please re-review" did not
+# trigger the bot and ready/proof labels dropped; only the exact
+# "@clawsweeper re-review" trigger re-runs review on the new head.
 # DCO / Verified / title grammar: NOT verified -> off.
 name = "openclaw"
 description = "OpenClaw: four-section template, proof-heavy review, fast occupancy."
@@ -38,3 +42,4 @@ severity = "warn"
 [process]
 external_pr = "open"
 occupancy_recheck = true
+review_trigger = "@clawsweeper re-review"

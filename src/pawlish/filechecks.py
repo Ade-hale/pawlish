@@ -450,6 +450,13 @@ def check_process_reminders(preset, changed, commit_count, title=None):
         notes.append("CLA label can contradict the CLA bot; trust the "
                      "bot status (refresh via its command) over the "
                      "label alone")
+    trigger = cfg.get("review_trigger")
+    if trigger:
+        notes.append("re-review is bot-triggered: comment exactly "
+                     "'%s' after pushing a new head; plain wording "
+                     "like 'Please re-review' does not trigger it, "
+                     "and stale ready/proof labels drop until the "
+                     "bot re-reviews the new head" % trigger)
     labels = cfg.get("labels_suggest", []) or []
     if labels:
         notes.append("suggested labels: %s" % ", ".join(labels))

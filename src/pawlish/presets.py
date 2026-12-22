@@ -146,7 +146,7 @@ SECTION_KEYS = {
     "process": {"design_gate", "draft_policy", "trivial_pr",
                 "external_pr", "occupancy_recheck",
                 "new_contributor_pr_cap", "ok_to_test_gate",
-                "cla_label_may_conflict",
+                "cla_label_may_conflict", "review_trigger",
                 "size_warn_lines", "size_warn_files", "size_fail_lines",
                 "size_fail_files", "trivial_max_lines", "stack_max",
                 "scope_warn_dirs", "labels_suggest", "breaking_api_globs",
@@ -443,6 +443,13 @@ class Preset:
                     "preset %s: [%s] %s must be %s, got %r"
                     % (source, section, field, want.__name__,
                        table[field]))
+        process = data.get("process") or {}
+        if isinstance(process, dict) and "review_trigger" in process:
+            trig = process["review_trigger"]
+            if not isinstance(trig, str) or not trig.strip():
+                raise ValueError(
+                    "preset %s: [process] review_trigger must be a "
+                    "non-empty string, got %r" % (source, trig))
         pr_body = data.get("pr_body") or {}
         if isinstance(pr_body, dict):
             n = pr_body.get("checklist_required_first_n")

@@ -31,6 +31,10 @@ All notable changes to Pawlish （一把过） are documented here. The format f
   `coverage_gate` warn-vs-required semantics, PR-cap / ok-to-test /
   CLA-label process reminders, and citriage skipped-aggregation
   (skipped/cancelled/approval-gated checks are not failures).
+- `[process] review_trigger`: repos where re-review is bot-triggered
+  by an exact comment (openclaw: `@clawsweeper re-review`); plain
+  "Please re-review" does not trigger it and stale ready/proof
+  labels drop until the bot re-reviews the new head.
 
 ## [0.1.0] - 2026-12-18
 

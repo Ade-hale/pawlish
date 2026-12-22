@@ -270,6 +270,7 @@ def run_check(args):
             or process.get("new_contributor_pr_cap") \
             or process.get("ok_to_test_gate") \
             or process.get("cla_label_may_conflict") \
+            or process.get("review_trigger") \
             or process.get("labels_suggest"):
         results.append(F.check_process_reminders(
             preset, changed, len(commits), title))

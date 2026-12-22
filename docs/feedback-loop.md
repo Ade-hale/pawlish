@@ -22,6 +22,7 @@ Lessons already fed back (2026-12):
 | LLM trailer ban + accountability | psf/requests | `[ai] forbidden_trailer` orthogonal to mode |
 | Verified only via web/signed route | HikariCP #2443→#2445 | preset notes + `verified` fix hint |
 | CLA differs per repo | grpc-java, druid | new presets with CLA names |
+| "Please re-review" does not trigger bot review; ready/proof labels drop | openclaw #205415/#206542 | `[process] review_trigger` reminder (exact trigger comment) |
 
 ## 2. Daily typical-PR sampling (proposed, not scheduled)
 

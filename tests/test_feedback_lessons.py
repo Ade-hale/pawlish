@@ -37,6 +37,26 @@ class FeedbackLessonsTest(unittest.TestCase):
              "Why This Change Was Made", "Evidence"])
         self.assertEqual(preset.warnings, [])
 
+    def test_openclaw_review_trigger_reminder(self):
+        # 2026-12-22 #205415/#206542: "Please re-review" did not
+        # trigger the bot; ready/proof labels dropped.
+        preset = load_preset("openclaw")
+        self.assertEqual(preset.section("process")["review_trigger"],
+                         "@clawsweeper re-review")
+        result = check_process_reminders(preset, [], 1)
+        self.assertEqual(result.status, "WARN")
+        self.assertIn("@clawsweeper re-review", result.detail)
+        self.assertIn("does not trigger", result.detail)
+
+    def test_bad_review_trigger_rejected(self):
+        from pawlish.presets import Preset
+        with self.assertRaises(ValueError):
+            Preset({"name": "x", "process": {"review_trigger": 1}},
+                   "test")
+        with self.assertRaises(ValueError):
+            Preset({"name": "x", "process": {"review_trigger": "  "}},
+                   "test")
+
     def test_new_presets_load_clean(self):
         for name in ("grpc-java", "druid", "requests", "openai-java"):
             preset = load_preset(name)
