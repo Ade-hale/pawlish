@@ -243,10 +243,43 @@ label / fenced block / fragment / changie / changeset /
 bot-generated forms), `companion` / `generated` / `path_rules` /
 `license_header`, `command_coverage` (matches records only, never
 executes preset commands), `pr_size` / `media_evidence` /
-`breaking_change`, `proof` (present, passing, matching HEAD), and
+`breaking_change`, `proof` (present, passing, matching HEAD),
+`homu_ignore` / `lockfile_scope` (below), and
 `cla` (reminder only; signing cannot be verified locally).
 Per-check notes live in
 [`../references/checks.md`](../references/checks.md).
+
+Two scope checks, both WARN only, never FAIL:
+
+- `homu_ignore` (rust preset, `pr_body.homu_ignore`): the PR body
+  becomes part of the merge-commit message, so text wrapped in
+  `<!-- homu-ignore:start -->` … `<!-- homu-ignore:end -->` stays
+  out of permanent git history. Markers must be well-formed HTML
+  comments, paired, and not nested; malformed, bare (outside a
+  comment), orphan, or empty blocks warn. An LLM/AI disclosure
+  sitting outside a block also warns, because it would be copied
+  into history — wrap it if that is not intended. Disclosure
+  detection is a regex heuristic, so oddly worded disclosures can
+  slip past and quoted examples can false-positive; markers inside
+  code fences or inline code are ignored. No body supplied means
+  UNKNOWN, not a pass.
+- `lockfile_scope` (react preset,
+  `path_rules.lockfile_scope = "warn"`): a package newly introduced
+  into a changed lockfile (`yarn.lock`, `package-lock.json`, or
+  `pnpm-lock.yaml`), or newly named by a `resolutions`/`overrides`
+  entry in `package.json`, that was absent from that lockfile at
+  base but present in another lockfile in the repo usually means
+  the wrong scope was edited — editing it is a no-op for the real
+  copy. The warning names the lockfile that actually contains the
+  package; move the fix there and regenerate. New packages found
+  in no base lockfile, with no manifest change, also warn as
+  likely hand-edited entries. Only newly introduced packages are
+  checked, by exact name (`basic-ftp` never matches
+  `basic-ftp-extra`); pre-existing entries, added/deleted
+  lockfiles, and version-only bumps are out of scope. An
+  unparseable lockfile warns as unverified rather than passing
+  silently, and without a resolvable merge base the check is
+  UNKNOWN.
 
 JSON shape:
 
@@ -438,8 +471,8 @@ truth):
 | `open-code-review` | OpenCodeReview | Alibaba CLA, Conventional Commits, AI disclosure with tool/model |
 | `openclaw` | OpenClaw | Proof-heavy review |
 | `pytorch` | PyTorch | Foundation CLA, release-notes label |
-| `react` | React | Meta CLA, Summary + test notes, screenshots for UI changes |
-| `rust` | Rust | No CLA/DCO, no merge commits |
+| `react` | React | Meta CLA, Summary + test notes, screenshots for UI changes, lockfile-scope WARN |
+| `rust` | Rust | No CLA/DCO, no merge commits, homu-ignore marker/disclosure WARN |
 | `spring-ai` | Spring AI | DCO sign-off |
 | `spring-framework` | Spring Framework | DCO, imperative subject ≤ 55 chars |
 | `vue` | Vue core | Conventional Commits, changelog generated from commits — do not hand-write |

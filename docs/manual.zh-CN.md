@@ -220,8 +220,33 @@ trailer、merge/fixup）、`template`（模板必填段）、
 `generated` / `path_rules` / `license_header`、
 `command_coverage`（只核对 record 记录，绝不执行 preset 命令）、
 `pr_size` / `media_evidence` / `breaking_change`、`proof`
-（存在/通过/与 HEAD 一致）、`cla`（仅提醒，本地验不了签署）。
+（存在/通过/与 HEAD 一致）、`homu_ignore` / `lockfile_scope`
+（见下）、`cla`（仅提醒，本地验不了签署）。
 逐项说明见 [`../references/checks.md`](../references/checks.md)。
+
+两项作用域检查，都是 WARN only，永不 FAIL：
+
+- `homu_ignore`（rust preset，`pr_body.homu_ignore`）：PR 正文会
+  进 merge commit message，被
+  `<!-- homu-ignore:start -->` … `<!-- homu-ignore:end -->`
+  包住的部分不进永久 git 历史。标记必须是格式正确的 HTML
+  注释、成对、不嵌套；写错、裸露在注释外、孤儿标记、空块都会
+  WARN。LLM/AI 披露落在块外也 WARN——它会被抄进历史，不想留
+  就包进块里。披露识别是正则启发式，措辞怪的可能漏检、引用的
+  示例可能误报；代码围栏和行内代码里的标记不算。没给正文时是
+  UNKNOWN，不算通过。
+- `lockfile_scope`（react preset，
+  `path_rules.lockfile_scope = "warn"`）：改动的 lockfile
+  （`yarn.lock`、`package-lock.json`、`pnpm-lock.yaml`）新引入
+  的包，或 `package.json` 里新增 `resolutions`/`overrides` 点名
+  的包，若 base 时不在这份 lockfile 里、却在仓里另一份 lockfile
+  里，多半是改错了作用域——改它对真身那份不起作用。WARN 会点名
+  真正含这个包的 lockfile，把修复挪过去再重新生成。新包在任何
+  base lockfile 里都没有、又没改 manifest 的，也 WARN，多半是
+  手改条目。只查新引入的包，按包名精确匹配（`basic-ftp` 不会
+  命中 `basic-ftp-extra`）；既有条目、新增/删除的 lockfile、
+  只升版本的改动不在范围内。lockfile 解析不了时 WARN 标未验证，
+  不静默放行；解不出 merge base 时是 UNKNOWN。
 
 JSON 输出结构：
 
@@ -403,8 +428,8 @@ proof 标 STALE 或 `check` 里 `proof` 项 FAIL 时，不要改记录、
 | `open-code-review` | OpenCodeReview | Alibaba CLA、Conventional Commits、AI 披露带工具/模型 |
 | `openclaw` | OpenClaw | 重 proof 的评审 |
 | `pytorch` | PyTorch | Foundation CLA、release-notes 标签 |
-| `react` | React | Meta CLA、Summary + 测试说明、UI 改动要截图 |
-| `rust` | Rust | 无 CLA/DCO、禁止 merge commit |
+| `react` | React | Meta CLA、Summary + 测试说明、UI 改动要截图、lockfile 作用域 WARN |
+| `rust` | Rust | 无 CLA/DCO、禁止 merge commit、homu-ignore 标记/披露 WARN |
 | `spring-ai` | Spring AI | DCO sign-off |
 | `spring-framework` | Spring Framework | DCO、祈使句标题 ≤55 字符 |
 | `vue` | Vue core | Conventional Commits、changelog 由 commit 生成勿手写 |

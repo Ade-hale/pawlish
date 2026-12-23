@@ -35,11 +35,25 @@ All notable changes to Pawlish （一把过） are documented here. The format f
   `negative_control_matrix` reminders, plus a diff-detected
   dependency-patch note (`patches/*.patch` in the change: disclose
   the external-package landing spot and the upstream-fix
-  alternative).
+  alternative). Negative-control reminder also covers mixed-length
+  delimiter runs: widening match eligibility must keep legacy
+  adjudication (rule of three) on the original eligibility.
 - `[process] review_trigger`: repos where re-review is bot-triggered
   by an exact comment (openclaw: `@clawsweeper re-review`); plain
   "Please re-review" does not trigger it and stale ready/proof
   labels drop until the bot re-reviews the new head.
+- Scope checks from daily sampling, both WARN only: `homu_ignore`
+  (rust preset `pr_body.homu_ignore` — homu-ignore markers must be
+  well-formed, paired, and unnested, and an LLM/AI disclosure
+  outside a block warns because it would enter the merge-commit
+  message and permanent git history; disclosure detection is a
+  regex heuristic) and `lockfile_scope` (react preset
+  `path_rules.lockfile_scope = "warn"` — a package newly
+  introduced into a lockfile, or newly named by a
+  resolutions/overrides entry, that lives in another lockfile in
+  the repo warns as a wrong-scope no-op and names the real
+  lockfile; yarn/package-lock/pnpm formats, exact names, newly
+  introduced packages only).
 
 ## [0.1.0] - 2026-12-18
 
