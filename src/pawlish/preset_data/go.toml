@@ -76,3 +76,6 @@ severity = "fail"
 
 [process]
 design_gate = "proposal"
+# Sampling 2026-12-23 (#84266): GitHub PR imported to Gerrit,
+# discussion there; closed GitHub PR = CL merged, not rejected.
+review_platform = "Gerrit"

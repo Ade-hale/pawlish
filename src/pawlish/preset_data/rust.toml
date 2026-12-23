@@ -64,3 +64,6 @@ severity = "warn"
 
 [process]
 design_gate = "rfc"
+# Sampling 2026-12-23 (#168031): perf try builds via bors+
+# rust-timer; regressions must be justified per benchmark.
+perf_benchmark_trigger = "@bors try @rust-timer queue"

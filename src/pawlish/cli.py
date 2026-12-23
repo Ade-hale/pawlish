@@ -271,6 +271,14 @@ def run_check(args):
             or process.get("ok_to_test_gate") \
             or process.get("cla_label_may_conflict") \
             or process.get("review_trigger") \
+            or process.get("perf_benchmark_trigger") \
+            or process.get("review_platform") \
+            or process.get("external_ci") \
+            or process.get("stale_after_days") \
+            or process.get("sibling_implementations") \
+            or process.get("negative_control_matrix") \
+            or any("/patches/" in ("/" + x) and x.endswith(".patch")
+                   for x in changed_paths) \
             or process.get("labels_suggest"):
         results.append(F.check_process_reminders(
             preset, changed, len(commits), title))

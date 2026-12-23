@@ -23,6 +23,9 @@ Lessons already fed back (2026-12):
 | Verified only via web/signed route | HikariCP #2443→#2445 | preset notes + `verified` fix hint |
 | CLA differs per repo | grpc-java, druid | new presets with CLA names |
 | "Please re-review" does not trigger bot review; ready/proof labels drop | openclaw #205415/#206542 | `[process] review_trigger` reminder (exact trigger comment) |
+| Same bug alive in sibling implementation (Go snippet parser) after frontend fix | memos #6866 | `[process] sibling_implementations` reminder |
+| Broad reclassification passes issue cases + spec corpus, breaks mixed-script adjacency / intraword underscore | memos #6866 (CodeRabbit) | `[process] negative_control_matrix` reminder |
+| Fix lands as dependency patch because code lives in external package; maintainer may prefer upstream fix + bump | memos #6866 | diff-detected `patches/*.patch` note in process reminders |
 
 ## 2. Daily typical-PR sampling (proposed, not scheduled)
 
@@ -65,3 +68,23 @@ ok-to-test (`new_contributor_pr_cap`, `ok_to_test_gate`,
 `cla_label_may_conflict` on django/kubernetes), and citriage
 skipped-aggregation (skipped/cancelled/approval-gated checks are
 counted separately, never as failures).
+
+### Second sample round (2026-12-23, read-only, 4 repos)
+
+rust #168031 (experimental hasher swap: `@bors try @rust-timer
+queue` perf runs, regressions must be justified per benchmark;
+template `homu-ignore` markers keep LLM disclosure out of merge
+history), go #84266 (GitHub PR imported to Gerrit, discussion
+there, closed GitHub PR = CL merged not rejected), node #68394
+(full CI is Jenkins at ci.nodejs.org started by
+collaborators/triagers; AIX flaky also failing other PRs; codecov
+patch 97.7% still landed), react #37191 (stale bot: 90 days to
+stale, +7 to close per `shared_stale.yml`, any comment keeps it
+alive; root-lockfile fix was a no-op, real copy in
+compiler/yarn.lock). Fed back same day as `[process]` reminders
+(WARN only): `perf_benchmark_trigger` (rust), `review_platform`
+(go), `external_ci` (node), `stale_after_days`/`stale_close_days`
+(react), with type validation and red/green fixtures
+(`tests/test_sampling_20261223.py`). Queued: `homu-ignore`
+disclosure-marker check (rust template), lockfile-scope check
+(fix must touch the lockfile that actually contains the package).

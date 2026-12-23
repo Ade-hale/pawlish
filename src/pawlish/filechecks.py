@@ -457,6 +457,68 @@ def check_process_reminders(preset, changed, commit_count, title=None):
                      "like 'Please re-review' does not trigger it, "
                      "and stale ready/proof labels drop until the "
                      "bot re-reviews the new head" % trigger)
+    # Sampling 2026-12-23 (rust #168031, go #84266, node #68394,
+    # react #37191): platform process the local check cannot see.
+    perf = cfg.get("perf_benchmark_trigger")
+    if perf:
+        notes.append("perf benchmark gate: comment '%s' for a try "
+                     "build + benchmark run; regressions in the "
+                     "report must be justified per benchmark, a "
+                     "green test suite alone does not clear them"
+                     % perf)
+    platform = cfg.get("review_platform")
+    if platform:
+        notes.append("review happens on %s, not GitHub: do not "
+                     "discuss on the GitHub PR thread, and a "
+                     "closed GitHub PR may mean the change merged "
+                     "there -- closed is not rejected" % platform)
+    ext_ci = cfg.get("external_ci")
+    if ext_ci:
+        notes.append("CI runs externally (%s): green GitHub checks "
+                     "are not the full CI result, only "
+                     "collaborators/triagers may be able to start "
+                     "a run, and flaky platform failures must be "
+                     "inspected before blaming this change" % ext_ci)
+    stale = cfg.get("stale_after_days")
+    if stale:
+        close = cfg.get("stale_close_days")
+        notes.append("stale auto-close: %s days of inactivity marks "
+                     "the PR stale%s; a comment keeps it alive, "
+                     "silence closes it even if still relevant"
+                     % (stale, (" and %s more days closes it" % close)
+                        if close else ""))
+    if cfg.get("sibling_implementations"):
+        # memos #6866: the editor fix left the Go snippet parser with
+        # the same bug; one implementation fixed != bug fixed.
+        notes.append("sibling implementations: search for the same "
+                     "logic in other languages/paths (frontend parser, "
+                     "backend snippet/render, serializer round-trip, "
+                     "webhook payload) and fix or explicitly scope "
+                     "each one -- fixing one copy leaves the bug "
+                     "alive in the others")
+    if cfg.get("negative_control_matrix"):
+        # memos #6866: treating CJK globally as punctuation fixed
+        # the issue cases and 652 spec examples, yet broke mixed
+        # Latin adjacency and intraword underscore (CodeRabbit).
+        notes.append("negative-control matrix: a broad "
+                     "reclassification must keep unchanged-behaviour "
+                     "cases green (mixed-script adjacency both "
+                     "directions, intraword delimiters, opening and "
+                     "closing sides); a spec corpus with no cases in "
+                     "the new domain proves nothing about it")
+    paths = list(changed) if isinstance(changed, dict) else list(changed or [])
+    if any("/patches/" in ("/" + x) and x.endswith(".patch")
+           for x in paths):
+        # memos #6866: parser lived in an external package, so the
+        # fix landed as a pnpm patch; maintainer may prefer the
+        # upstream fix + version bump instead.
+        notes.append("dependency patch in diff: state why the fix "
+                     "cannot land in-repo (code lives in an external "
+                     "package), that a maintainer may prefer fixing "
+                     "upstream and bumping the dependency, and "
+                     "regenerate the lockfile patch hash; a huge "
+                     "patch file from a minified bundle should say "
+                     "the real change is small")
     labels = cfg.get("labels_suggest", []) or []
     if labels:
         notes.append("suggested labels: %s" % ", ".join(labels))

@@ -63,3 +63,7 @@ severity = "warn"
 
 [process]
 design_gate = "issue_first"
+# Sampling 2026-12-23 (#37191 + shared_stale.yml): 90d stale,
+# +7d close; any comment keeps the PR alive.
+stale_after_days = 90
+stale_close_days = 7

@@ -147,6 +147,9 @@ SECTION_KEYS = {
                 "external_pr", "occupancy_recheck",
                 "new_contributor_pr_cap", "ok_to_test_gate",
                 "cla_label_may_conflict", "review_trigger",
+                "perf_benchmark_trigger", "review_platform",
+                "external_ci", "stale_after_days", "stale_close_days",
+                "sibling_implementations", "negative_control_matrix",
                 "size_warn_lines", "size_warn_files", "size_fail_lines",
                 "size_fail_files", "trivial_max_lines", "stack_max",
                 "scope_warn_dirs", "labels_suggest", "breaking_api_globs",
@@ -429,6 +432,8 @@ class Preset:
             ("pr_body", "require_not_tested_declaration"),
             ("process", "ok_to_test_gate"),
             ("process", "cla_label_may_conflict"),
+            ("process", "sibling_implementations"),
+            ("process", "negative_control_matrix"),
             ("ai", "autonomous_forbidden"),
             ("ai", "first_time_agent_forbidden"),
         }
@@ -444,12 +449,27 @@ class Preset:
                     % (source, section, field, want.__name__,
                        table[field]))
         process = data.get("process") or {}
-        if isinstance(process, dict) and "review_trigger" in process:
-            trig = process["review_trigger"]
-            if not isinstance(trig, str) or not trig.strip():
-                raise ValueError(
-                    "preset %s: [process] review_trigger must be a "
-                    "non-empty string, got %r" % (source, trig))
+        if isinstance(process, dict):
+            # Sampling 2026-12-23: string process reminders must be
+            # non-empty; stale day counts positive ints.
+            for field in ("review_trigger", "perf_benchmark_trigger",
+                          "review_platform", "external_ci"):
+                if field in process:
+                    val = process[field]
+                    if not isinstance(val, str) or not val.strip():
+                        raise ValueError(
+                            "preset %s: [process] %s must be a "
+                            "non-empty string, got %r"
+                            % (source, field, val))
+            for field in ("stale_after_days", "stale_close_days"):
+                if field in process:
+                    val = process[field]
+                    if not isinstance(val, int) \
+                            or isinstance(val, bool) or val <= 0:
+                        raise ValueError(
+                            "preset %s: [process] %s must be a "
+                            "positive integer, got %r"
+                            % (source, field, val))
         pr_body = data.get("pr_body") or {}
         if isinstance(pr_body, dict):
             n = pr_body.get("checklist_required_first_n")

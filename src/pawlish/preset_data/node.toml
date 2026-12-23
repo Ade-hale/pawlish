@@ -86,3 +86,6 @@ severity = "warn"
 [process]
 design_gate = "issue_first"
 size_warn_lines = 5000
+# Sampling 2026-12-23 (#68394 + pull-requests.md CI section):
+# full CI is Jenkins, started by collaborators/triagers only.
+external_ci = "Jenkins at ci.nodejs.org"

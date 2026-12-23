@@ -31,6 +31,11 @@ All notable changes to Pawlish （一把过） are documented here. The format f
   `coverage_gate` warn-vs-required semantics, PR-cap / ok-to-test /
   CLA-label process reminders, and citriage skipped-aggregation
   (skipped/cancelled/approval-gated checks are not failures).
+- memos #6866 lessons: `[process] sibling_implementations` and
+  `negative_control_matrix` reminders, plus a diff-detected
+  dependency-patch note (`patches/*.patch` in the change: disclose
+  the external-package landing spot and the upstream-fix
+  alternative).
 - `[process] review_trigger`: repos where re-review is bot-triggered
   by an exact comment (openclaw: `@clawsweeper re-review`); plain
   "Please re-review" does not trigger it and stale ready/proof

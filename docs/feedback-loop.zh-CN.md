@@ -22,6 +22,9 @@ docstring 里注明教会它的 PR。
 | Verified 只有网页/签名路线 | HikariCP #2443→#2445 | preset notes + `verified` 修复提示 |
 | CLA 各仓不同 | grpc-java、druid | 新 preset 带 CLA 名称 |
 | 「Please re-review」不触发机器人重审，ready/proof 标签会掉 | openclaw #205415/#206542 | `[process] review_trigger` 提醒（须发准确触发词） |
+| 前端修完，同一 bug 在兄弟实现里还活着（Go snippet 解析器） | memos #6866 | `[process] sibling_implementations` 提醒 |
+| 大范围重分类过了 issue 例子+规范语料，却破坏混合文字相邻/词内下划线 | memos #6866（CodeRabbit 抓到） | `[process] negative_control_matrix` 提醒 |
+| 代码在外部包里，修复只能落成依赖 patch；维护者可能更想上游修完再 bump | memos #6866 | process reminders 按 diff 检出 `patches/*.patch` 提醒 |
 
 ## 2. 每日典型 PR 采样（方案，未建定时）
 
@@ -58,3 +61,21 @@ django warn）、PR 限额与 ok-to-test 流程提醒
 `cla_label_may_conflict`，落在 django/kubernetes preset）、
 citriage skipped 聚合（skipped/cancelled/等批准单独计数，
 不算失败）。
+
+### 第二轮样本（2026-12-23，只读，4 仓）
+
+rust #168031（实验换 hasher：`@bors try @rust-timer queue` 跑
+perf，回归须逐 benchmark 说明；模板 `homu-ignore` 标记让 LLM
+披露不进合并历史）、go #84266（GitHub PR 导入 Gerrit、讨论在
+那边，GitHub PR 关闭 = CL 已合并不是被拒）、node #68394（完整
+CI 是 ci.nodejs.org 的 Jenkins、只有 collaborator/triager 能
+启动；AIX flaky 在别的 PR 也挂；codecov patch 97.7% 照样
+landed）、react #37191（stale bot：90 天标 stale、再 7 天关，
+见 `shared_stale.yml`，任意评论保活；改根 lockfile 是 no-op，
+真身在 compiler/yarn.lock）。同日反哺为 `[process]` 提醒
+（只 WARN）：`perf_benchmark_trigger`（rust）、
+`review_platform`（go）、`external_ci`（node）、
+`stale_after_days`/`stale_close_days`（react），带类型校验与
+红绿 fixture（`tests/test_sampling_20261223.py`）。排队：
+`homu-ignore` 披露标记检查、lockfile 作用域检查（修复须落在
+真正含该包的 lockfile）。

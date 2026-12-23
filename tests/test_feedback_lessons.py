@@ -1,4 +1,4 @@
-"""Feedback-loop lessons (2026-12-22): historical PR failures fed
+"""Feedback-loop lessons (2026-12-22/23, incl. memos #6866): historical PR failures fed
 back into Pawlish -- external-PR policy, occupancy recheck,
 coverage balance, AI trailer ban orthogonal to disclosure mode,
 openclaw four-section template."""
@@ -95,6 +95,36 @@ class FeedbackLessonsTest(unittest.TestCase):
             self.assertEqual(result.status, "FAIL")
             self.assertIn("coverage balance", result.detail)
             self.assertIn("codecov/patch", result.detail)
+
+    def test_memos_lessons_reminders(self):
+        # 2026-12-23 memos #6866: sibling Go parser kept the bug,
+        # global CJK-as-punctuation broke mixed adjacency (caught
+        # by CodeRabbit), fix landed as a dependency patch.
+        from pawlish.presets import Preset
+        preset = Preset({"name": "x", "process": {
+            "sibling_implementations": True,
+            "negative_control_matrix": True}}, "test")
+        result = check_process_reminders(
+            preset, {"web/patches/@usememos__editor@1.patch": "A"}, 1)
+        self.assertEqual(result.status, "WARN")
+        self.assertIn("sibling implementations", result.detail)
+        self.assertIn("negative-control matrix", result.detail)
+        self.assertIn("dependency patch in diff", result.detail)
+        self.assertIn("upstream", result.detail)
+
+    def test_no_patch_no_dependency_note(self):
+        from pawlish.presets import Preset
+        preset = Preset({"name": "x", "process": {
+            "sibling_implementations": True}}, "test")
+        result = check_process_reminders(preset, {"a.py": "M"}, 1)
+        self.assertNotIn("dependency patch", result.detail)
+
+    def test_bad_memos_lesson_fields_rejected(self):
+        from pawlish.presets import Preset
+        for field in ("sibling_implementations",
+                      "negative_control_matrix"):
+            with self.assertRaises(ValueError):
+                Preset({"name": "x", "process": {field: "yes"}}, "test")
 
 
 if __name__ == "__main__":
