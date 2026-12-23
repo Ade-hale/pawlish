@@ -30,6 +30,8 @@ assumes no repository policy.
 | `process_reminders` | design gate/draft/labels, external-PR policy, occupancy recheck, sibling implementations, negative-control matrix, dependency patch in diff | WARN only | confirm prerequisites; closed/collaborator-only repos: do not open a fix PR; recheck occupancy (closed_by incl. forks, number+keyword PR search, body end, all comments) before starting and pushing; fix/search sibling implementations; keep unchanged-behaviour cases green; disclose dependency-patch landing spot |
 | `path_rules` coverage balance | production vs test added lines (`test_line_ratio_min`) | WARN: thin tests vs new code | cover every new branch; patch-coverage gates bounce this even when tests pass; `coverage_gate=required` makes it FAIL, `warn` is warning-only |
 
+| `homu_ignore`/`lockfile_scope` | homu-ignore marker pairing + disclosure placement (rust); new lockfile/resolution packages must belong to that lockfile's scope, not another lockfile's (react #37191) | WARN only | pair the markers / wrap the disclosure; move the fix to the lockfile that actually contains the package |
+
 Exit codes (`check`): 0 = no FAIL (`--strict`: WARN/UNKNOWN also 1),
 1 = FAIL, 2 = usage/environment error. `record` returns the recorded
 command's exit code. `proof`: 0 emitted, 1 aborted at preview,

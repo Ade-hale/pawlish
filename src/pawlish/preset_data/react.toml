@@ -42,6 +42,9 @@ screenshots_when_globs = ["packages/**/*.js"]
 severity = "fail"
 
 [path_rules]
+# Sampling 2026-12-23 (#37191): root yarn.lock fix was a no-op;
+# basic-ftp lived in compiler/yarn.lock.
+lockfile_scope = "warn"
 test_pairing = "warn"
 source_globs = ["packages/**/*.js"]
 test_globs = ["**/__tests__/**"]

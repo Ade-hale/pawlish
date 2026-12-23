@@ -16,6 +16,7 @@ from . import checks as C
 from . import filechecks as F
 from . import citriage as T
 from . import messages as M
+from . import scopechecks as S
 from .gitutil import changed_files
 from .gitutil import GitError, find_base, git_out, head_sha, is_repo
 from .presets import builtin_names, builtin_presets, load_preset, preset_summary
@@ -233,6 +234,12 @@ def run_check(args):
             or preset.mode("changelog") != "off":
         results.append(M.check_changelog(
             preset, repo, changed, title=title, body=body, labels=labels))
+    if pr_body.get("homu_ignore"):
+        results.append(S.check_homu_ignore(preset, body))
+    if preset.section("path_rules").get("lockfile_scope", "off") \
+            != "off":
+        results.append(S.check_lockfile_scope(
+            preset, repo, changed, merge_base, args.branch))
     if preset.table_array("companion"):
         results.append(F.check_companion(preset, changed, body))
     if preset.table_array("generated"):

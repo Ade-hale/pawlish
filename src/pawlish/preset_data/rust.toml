@@ -45,6 +45,10 @@ issue_link_mode = "warn"
 issue_verbs_allowed = ["closes", "fixes"]
 issue_ref_location = "body_only"
 release_note = "none"
+# Template verified 2026-12-23: homu-ignore:start/end HTML comments
+# keep wrapped text (e.g. LLM disclosure) out of the merge-commit
+# message / permanent history.
+homu_ignore = true
 severity = "warn"
 
 [[commands]]

@@ -32,7 +32,8 @@ CHECK_NAMES = ("worktree", "dco", "verified", "behind", "conflicts",
                "commit_message", "body_semantics", "target_branch",
                "changelog", "companion", "generated", "path_rules",
                "license_header", "command_coverage", "pr_size",
-               "media_evidence", "breaking_change", "process_reminders")
+               "media_evidence", "breaking_change", "process_reminders",
+               "homu_ignore", "lockfile_scope")
 
 DEFAULTS = {
     "worktree": "warn", "dco": "off", "verified": "off",
@@ -43,7 +44,8 @@ DEFAULTS = {
     "target_branch": "off", "changelog": "off", "companion": "off",
     "generated": "off", "path_rules": "off", "license_header": "off",
     "command_coverage": "off", "pr_size": "off", "media_evidence": "off",
-    "breaking_change": "off", "process_reminders": "off",
+    "breaking_change": "off", "process_reminders": "off", "homu_ignore": "off",
+    "lockfile_scope": "off",
 }
 
 # Enum validation: (section, field) -> allowed values. A value outside
@@ -88,6 +90,7 @@ ENUMS = {
     # Coverage gate semantics differ per repo (2026-12 sampling):
     # codecov/patch required (grpc-java) vs warning-only (django).
     ("path_rules", "coverage_gate"): ("warn", "required", "off"),
+    ("path_rules", "lockfile_scope"): ("warn", "off"),
 }
 SECTIONS = ("checks", "legal", "title", "commits", "branch",
             "branch_routing", "pr_body", "path_rules", "ai", "process")
@@ -134,11 +137,11 @@ SECTION_KEYS = {
                 "breaking_section_required_when_api_changed",
                 "fragment_exempt_globs", "fragment_exempt_labels",
                 "require_negative_control",
-                "require_not_tested_declaration", "severity"},
+                "require_not_tested_declaration", "homu_ignore", "severity"},
     "path_rules": {"forbidden_paths", "frozen_paths", "test_pairing",
                    "test_globs", "source_globs", "lockfile_pairs",
                    "api_globs", "test_line_ratio_min", "coverage_gate",
-                   "severity"},
+                   "lockfile_scope", "severity"},
     "ai": {"mode", "section_name", "min_description_words",
            "disclaimer_pattern", "autonomous_forbidden",
            "first_time_agent_forbidden", "forbidden_trailer",
@@ -430,6 +433,7 @@ class Preset:
             ("pr_body", "breaking_section_required_when_api_changed"),
             ("pr_body", "require_negative_control"),
             ("pr_body", "require_not_tested_declaration"),
+            ("pr_body", "homu_ignore"),
             ("process", "ok_to_test_gate"),
             ("process", "cla_label_may_conflict"),
             ("process", "sibling_implementations"),
