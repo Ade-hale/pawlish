@@ -284,6 +284,11 @@ def run_check(args):
             or process.get("stale_after_days") \
             or process.get("sibling_implementations") \
             or process.get("negative_control_matrix") \
+            or process.get("perf_size_evidence") \
+            or process.get("fixup_commits") \
+            or process.get("ci_skip_title_prefix") \
+            or process.get("pr_stack_max") \
+            or process.get("backport_title") \
             or any("/patches/" in ("/" + x) and x.endswith(".patch")
                    for x in changed_paths) \
             or process.get("labels_suggest"):

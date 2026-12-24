@@ -173,12 +173,23 @@ def _message_issues(message, cfg, legal, changed_paths=None,
                     author_email=None):
     lines = (message or "").splitlines()
     subject = lines[0] if lines else ""
-    issues = validate_subject(subject, cfg, changed_paths)
-    if re.match(r"(?i)^(fixup|squash|wip|amend)!", subject) or \
+    # Sampling 2026-12-24 (angular): review feedback lands as
+    # "fixup! <original subject>" and the merge script autosquashes
+    # it, so a preset with forbid_fixup=false validates the inner
+    # subject instead of flagging the form. squash!/wip!/amend! are
+    # never a mergeable form and stay flagged either way.
+    fixup = re.match(r"(?i)^fixup!\s+(.+)$", subject)
+    if fixup and not cfg.get("forbid_fixup", True):
+        issues = validate_subject(fixup.group(1), cfg, changed_paths)
+    else:
+        issues = validate_subject(subject, cfg, changed_paths)
+        if fixup and cfg.get("forbid_fixup", True):
+            issues.append("fixup/wip commit must be squashed before "
+                          "PR: %r" % subject[:60])
+    if re.match(r"(?i)^(squash|wip|amend)!", subject) or \
             re.match(r"(?i)^wip[:\s]", subject):
-        if cfg.get("forbid_fixup", True):
-            issues.append("fixup/wip commit must be squashed before PR: %r"
-                          % subject[:60])
+        issues.append("fixup/wip commit must be squashed before PR: %r"
+                      % subject[:60])
     body_lines = lines[1:]
     if cfg.get("body_required") and not any(ln.strip() for ln in body_lines):
         issues.append("commit body is required (explain why): %r"

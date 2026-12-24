@@ -61,6 +61,10 @@ scopes = ["animations", "benchpress", "common", "compiler",
 no_trailing_period = true
 body_required = true
 body_wrap = 100
+# Sampling 2026-12-24: CONTRIBUTING review loop + contributing-
+# docs/using-fixup-commits.md -- feedback as fixup! commits,
+# merge script autosquashes; preset previously forbade them.
+forbid_fixup = false
 severity = "warn"
 
 [branch]
@@ -77,3 +81,4 @@ mode = "none_unknown"
 
 [process]
 design_gate = "proposal"
+fixup_commits = true

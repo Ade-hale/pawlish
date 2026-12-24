@@ -487,6 +487,44 @@ def check_process_reminders(preset, changed, commit_count, title=None):
                      "silence closes it even if still relevant"
                      % (stale, (" and %s more days closes it" % close)
                         if close else ""))
+    # Sampling 2026-12-24 (vue #16761, angular #72234,
+    # pytorch #198391, cpython #164442).
+    if cfg.get("perf_size_evidence"):
+        notes.append("perf/size evidence: a perf or hot-path change "
+                     "needs benchmark numbers and the bundle-size "
+                     "delta in the PR body, dev-only code stays in "
+                     "__DEV__ branches, and a niche fix must justify "
+                     "its size/perf cost")
+    if cfg.get("fixup_commits"):
+        notes.append("fixup commits: address review feedback as "
+                     "'fixup! <original subject>' commits so the "
+                     "reviewer sees only the delta; the merge script "
+                     "autosquashes them -- do not amend/force-push "
+                     "the original commit each round")
+    ci_skip = cfg.get("ci_skip_title_prefix")
+    if ci_skip:
+        if title and title.strip().startswith(ci_skip):
+            notes.append("title starts with %s: CI is disabled and a "
+                         "check job fails to block merging without "
+                         "CI; remove the prefix and push (or rerun) "
+                         "before asking for merge" % ci_skip)
+        else:
+            notes.append("CI-skip title prefix %s disables CI while "
+                         "iterating (adding it does not cancel a "
+                         "running run); it must be removed before "
+                         "merge" % ci_skip)
+    stack_max_prs = cfg.get("pr_stack_max")
+    if stack_max_prs:
+        notes.append("PR stacks stay small: at most %s PRs in a "
+                     "stack, land the bottom before adding more on "
+                     "top, and put the CI-skip prefix on PRs that do "
+                     "not need CI yet" % stack_max_prs)
+    backport = cfg.get("backport_title")
+    if backport:
+        notes.append("backport PRs (against a release branch, not "
+                     "the default branch) are titled %s -- the "
+                     "trailing number is the original PR number, "
+                     "not the issue" % backport)
     if cfg.get("sibling_implementations"):
         # memos #6866: the editor fix left the Go snippet parser with
         # the same bug; one implementation fixed != bug fixed.
@@ -499,13 +537,19 @@ def check_process_reminders(preset, changed, commit_count, title=None):
     if cfg.get("negative_control_matrix"):
         # memos #6866: treating CJK globally as punctuation fixed
         # the issue cases and 652 spec examples, yet broke mixed
-        # Latin adjacency and intraword underscore (CodeRabbit).
+        # Latin adjacency and intraword underscore; the side-aware
+        # fix then broke mixed-length delimiter matches via the
+        # rule of three (both caught by CodeRabbit).
         notes.append("negative-control matrix: a broad "
                      "reclassification must keep unchanged-behaviour "
                      "cases green (mixed-script adjacency both "
                      "directions, intraword delimiters, opening and "
-                     "closing sides); a spec corpus with no cases in "
-                     "the new domain proves nothing about it")
+                     "closing sides, mixed-length delimiter runs); "
+                     "when widening match eligibility, keep legacy "
+                     "match adjudication (e.g. the rule of three) on "
+                     "the original eligibility; a spec corpus with "
+                     "no cases in the new domain proves nothing "
+                     "about it")
     paths = list(changed) if isinstance(changed, dict) else list(changed or [])
     if any("/patches/" in ("/" + x) and x.endswith(".patch")
            for x in paths):

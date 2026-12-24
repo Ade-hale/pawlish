@@ -73,7 +73,9 @@ final_message_source = "commits"   # or "pr_title_body" (Gerrit-style)
 history_strategy = "any"           # rebase_squash | incremental |
                                    # single_commit | any
 merge_commits = "warn"             # fail | warn | allow
-forbid_fixup = true
+forbid_fixup = true         # false: "fixup! <subject>" allowed and
+                            # the inner subject is grammar-checked
+                            # (wip!/squash! stay flagged either way)
 body_wrap = 72
 body_required = false
 forbidden_patterns = ["closing-keyword", "mention", "github-ref"]
@@ -202,6 +204,12 @@ size_warn_files = 200
 size_fail_lines = 5000
 stack_max = 10
 scope_warn_dirs = 4
+# Sampling reminders (WARN only, platform state never guessed):
+perf_size_evidence = true   # benchmark + bundle-size delta in body
+fixup_commits = true        # feedback as fixup! commits, autosquashed
+ci_skip_title_prefix = "[no-ci]"  # title prefix that disables CI
+pr_stack_max = 9            # max PRs in one stack
+backport_title = "[X.Y] <original title> (GH-NNNNNN)"
 labels_suggest = []
 breaking_api_globs = ["src/api/**"]
 severity = "warn"

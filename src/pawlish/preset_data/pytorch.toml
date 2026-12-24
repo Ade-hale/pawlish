@@ -61,3 +61,8 @@ design_gate = "actionable_issue"
 size_warn_lines = 2000
 size_warn_files = 200
 labels_suggest = ["release notes: <module>", "topic: not user facing"]
+# Sampling 2026-12-24 (pytorch #198391 [no-ci] in a 25-PR stack;
+# CONTRIBUTING "Skip CI while iterating" + "Keep PR stacks
+# small": fewer than 10 PRs, CI fails at 10+ below).
+ci_skip_title_prefix = "[no-ci]"
+pr_stack_max = 9

@@ -153,6 +153,9 @@ SECTION_KEYS = {
                 "perf_benchmark_trigger", "review_platform",
                 "external_ci", "stale_after_days", "stale_close_days",
                 "sibling_implementations", "negative_control_matrix",
+                "perf_size_evidence", "fixup_commits",
+                "ci_skip_title_prefix", "pr_stack_max",
+                "backport_title",
                 "size_warn_lines", "size_warn_files", "size_fail_lines",
                 "size_fail_files", "trivial_max_lines", "stack_max",
                 "scope_warn_dirs", "labels_suggest", "breaking_api_globs",
@@ -438,6 +441,8 @@ class Preset:
             ("process", "cla_label_may_conflict"),
             ("process", "sibling_implementations"),
             ("process", "negative_control_matrix"),
+            ("process", "perf_size_evidence"),
+            ("process", "fixup_commits"),
             ("ai", "autonomous_forbidden"),
             ("ai", "first_time_agent_forbidden"),
         }
@@ -457,7 +462,8 @@ class Preset:
             # Sampling 2026-12-23: string process reminders must be
             # non-empty; stale day counts positive ints.
             for field in ("review_trigger", "perf_benchmark_trigger",
-                          "review_platform", "external_ci"):
+                          "review_platform", "external_ci",
+                          "ci_skip_title_prefix", "backport_title"):
                 if field in process:
                     val = process[field]
                     if not isinstance(val, str) or not val.strip():
@@ -465,7 +471,8 @@ class Preset:
                             "preset %s: [process] %s must be a "
                             "non-empty string, got %r"
                             % (source, field, val))
-            for field in ("stale_after_days", "stale_close_days"):
+            for field in ("stale_after_days", "stale_close_days",
+                          "pr_stack_max"):
                 if field in process:
                     val = process[field]
                     if not isinstance(val, int) \

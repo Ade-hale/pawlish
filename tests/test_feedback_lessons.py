@@ -109,6 +109,8 @@ class FeedbackLessonsTest(unittest.TestCase):
         self.assertEqual(result.status, "WARN")
         self.assertIn("sibling implementations", result.detail)
         self.assertIn("negative-control matrix", result.detail)
+        self.assertIn("mixed-length delimiter", result.detail)
+        self.assertIn("rule of three", result.detail)
         self.assertIn("dependency patch in diff", result.detail)
         self.assertIn("upstream", result.detail)
 

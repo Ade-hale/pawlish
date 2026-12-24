@@ -72,6 +72,9 @@ when_globs = ["packages/**"]
 mode = "none_unknown"
 severity = "warn"
 
+# Sampling 2026-12-24 (vue #16761 merged perf PR with benchmark
+# table; .github/contributing.md perf/size + bundle-size checks).
 [process]
 design_gate = "rfc"
 trivial_pr = "allow"
+perf_size_evidence = true

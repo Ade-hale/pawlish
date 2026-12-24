@@ -23,7 +23,7 @@ docstring 里注明教会它的 PR。
 | CLA 各仓不同 | grpc-java、druid | 新 preset 带 CLA 名称 |
 | 「Please re-review」不触发机器人重审，ready/proof 标签会掉 | openclaw #205415/#206542 | `[process] review_trigger` 提醒（须发准确触发词） |
 | 前端修完，同一 bug 在兄弟实现里还活着（Go snippet 解析器） | memos #6866 | `[process] sibling_implementations` 提醒 |
-| 大范围重分类过了 issue 例子+规范语料，却破坏混合文字相邻/词内下划线 | memos #6866（CodeRabbit 抓到） | `[process] negative_control_matrix` 提醒 |
+| 大范围重分类过了 issue 例子+规范语料，却破坏混合文字相邻/词内下划线；放宽匹配资格后又经三的规则破坏混合长度定界符匹配 | memos #6866（CodeRabbit 两次抓到） | `[process] negative_control_matrix` 提醒：负对照含混合长度组合，旧判定规则用原始资格 |
 | 代码在外部包里，修复只能落成依赖 patch；维护者可能更想上游修完再 bump | memos #6866 | process reminders 按 diff 检出 `patches/*.patch` 提醒 |
 
 ## 2. 每日典型 PR 采样（方案，未建定时）
@@ -76,6 +76,28 @@ landed）、react #37191（stale bot：90 天标 stale、再 7 天关，
 （只 WARN）：`perf_benchmark_trigger`（rust）、
 `review_platform`（go）、`external_ci`（node）、
 `stale_after_days`/`stale_close_days`（react），带类型校验与
-红绿 fixture（`tests/test_sampling_20261223.py`）。排队：
-`homu-ignore` 披露标记检查、lockfile 作用域检查（修复须落在
-真正含该包的 lockfile）。
+红绿 fixture（`tests/test_sampling_20261223.py`）。排队的两项同日落地：
+`homu-ignore` 披露标记检查（rust preset，`pr_body.homu_ignore`）
+与 lockfile 作用域检查（react preset，`path_rules.lockfile_scope`；
+yarn/package-lock/pnpm 精确包名匹配、只 WARN，
+`tests/test_scope_checks.py`）。
+
+### 第三轮样本（2026-12-24，只读，4 仓）
+
+vue #16761（已合并 perf PR，带 benchmark 表；contributing.md
+要求看 perf/size 影响与额外 bundle size，dev-only 代码放
+`__DEV__` 分支）、angular #72234（已合并；`target: patch` /
+`action: merge` 是 caretaker 平台状态，只观察不编码——但核
+CONTRIBUTING 评审环 + `using-fixup-commits.md` 发现反馈以
+`fixup!` 提交落地、合并脚本自动 squash，而 angular preset
+此前把这类提交禁了）、pytorch #198391（25 个 PR 的 ghstack 里
+的 `[no-ci]` 草稿；CONTRIBUTING：该前缀关 CI 且有 check job
+拦无 CI 合并，栈须少于 10 个 PR）、cpython #164442（已合并
+`[3.15] ... (GH-164257)` 回移植；模板定死回移植标题格式，尾号
+是原 PR 号不是 issue 号）。同日反哺：`[process]` 提醒（只
+WARN）`perf_size_evidence`（vue）、`fixup_commits`（angular，
+另加 `forbid_fixup = false` 与 `fixup!` 内层标题校验；
+`wip!`/`squash!` 仍报）、`ci_skip_title_prefix` +
+`pr_stack_max`（pytorch，标题带前缀时提醒更强）、
+`backport_title`（cpython），带类型校验与红绿 fixture
+（`tests/test_sampling_20261224.py`）。无排队项。

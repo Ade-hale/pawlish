@@ -24,7 +24,7 @@ Lessons already fed back (2026-12):
 | CLA differs per repo | grpc-java, druid | new presets with CLA names |
 | "Please re-review" does not trigger bot review; ready/proof labels drop | openclaw #205415/#206542 | `[process] review_trigger` reminder (exact trigger comment) |
 | Same bug alive in sibling implementation (Go snippet parser) after frontend fix | memos #6866 | `[process] sibling_implementations` reminder |
-| Broad reclassification passes issue cases + spec corpus, breaks mixed-script adjacency / intraword underscore | memos #6866 (CodeRabbit) | `[process] negative_control_matrix` reminder |
+| Broad reclassification passes issue cases + spec corpus, breaks mixed-script adjacency / intraword underscore; widened eligibility then breaks mixed-length delimiter matches via rule of three | memos #6866 (CodeRabbit, twice) | `[process] negative_control_matrix` reminder: negative controls include mixed-length runs; legacy adjudication keeps original eligibility |
 | Fix lands as dependency patch because code lives in external package; maintainer may prefer upstream fix + bump | memos #6866 | diff-detected `patches/*.patch` note in process reminders |
 
 ## 2. Daily typical-PR sampling (proposed, not scheduled)
@@ -85,6 +85,30 @@ compiler/yarn.lock). Fed back same day as `[process]` reminders
 (WARN only): `perf_benchmark_trigger` (rust), `review_platform`
 (go), `external_ci` (node), `stale_after_days`/`stale_close_days`
 (react), with type validation and red/green fixtures
-(`tests/test_sampling_20261223.py`). Queued: `homu-ignore`
-disclosure-marker check (rust template), lockfile-scope check
-(fix must touch the lockfile that actually contains the package).
+(`tests/test_sampling_20261223.py`). The two queued items landed the same day:
+`homu-ignore` disclosure-marker check (rust preset,
+`pr_body.homu_ignore`) and lockfile-scope check (react preset,
+`path_rules.lockfile_scope`; exact package-name matching across
+yarn/package-lock/pnpm, WARN only, `tests/test_scope_checks.py`).
+
+### Third sample round (2026-12-24, read-only, 4 repos)
+
+vue #16761 (merged perf PR carrying a benchmark table;
+contributing.md asks for perf/size impact and extra bundle size,
+dev-only code in `__DEV__` branches), angular #72234 (merged;
+`target: patch` / `action: merge` labels are caretaker platform
+state, observed not encoded -- but verifying the review loop in
+CONTRIBUTING + `using-fixup-commits.md` showed feedback lands as
+`fixup!` commits the merge script autosquashes, which the angular
+preset previously forbade), pytorch #198391 (`[no-ci]` draft inside
+a 25-PR ghstack; CONTRIBUTING: the prefix disables CI and a check
+job blocks merging without it, stacks stay under 10 PRs), cpython
+#164442 (merged `[3.15] ... (GH-164257)` backport; template fixes
+the backport title form, trailing number = original PR). Fed back
+same day: `[process]` reminders (WARN only) `perf_size_evidence`
+(vue), `fixup_commits` (angular, plus `forbid_fixup = false` and
+inner-subject validation for `fixup!` commits; `wip!`/`squash!`
+stay flagged), `ci_skip_title_prefix` + `pr_stack_max` (pytorch,
+title-aware when the prefix is present), `backport_title`
+(cpython), with type validation and red/green fixtures
+(`tests/test_sampling_20261224.py`). No queued items.
