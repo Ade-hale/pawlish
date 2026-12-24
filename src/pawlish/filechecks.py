@@ -525,6 +525,77 @@ def check_process_reminders(preset, changed, commit_count, title=None):
                      "the default branch) are titled %s -- the "
                      "trailing number is the original PR number, "
                      "not the issue" % backport)
+    # Lessons 2026-12-24 (openclaw #229990/#206542, memos #6866):
+    # review/proof/test-shape failures a local diff check cannot see.
+    if cfg.get("edited_review_reread"):
+        notes.append("edited bot review: the blocking reasons may "
+                     "live only in an edited review comment -- "
+                     "unchanged comment count/labels do not mean "
+                     "unreviewed; if re-review completes but "
+                     "ready/proof labels do not return, re-read the "
+                     "edited review in full, and read the rating "
+                     "tier (silver/gold/diamond) separately from "
+                     "the status label")
+    if cfg.get("reuse_existing_parser"):
+        notes.append("reuse the repo's existing parser for "
+                     "Markdown/code-region scanning instead of a "
+                     "hand-rolled scanner (a hand-rolled one missed "
+                     "tilde fences and triple-backtick inline "
+                     "spans); boundary matrix must cross fence kind "
+                     "(backtick/tilde) x run length (1/2/3+) x "
+                     "unclosed x escaped delimiters")
+    if cfg.get("mock_keep_production_path"):
+        notes.append("mock shape: a test double that re-implements "
+                     "production logic (candidate check, allowlist, "
+                     "catalog loading) tests a fake -- keep the real "
+                     "helper in the path and replace only the inputs "
+                     "below it; mock-isolation annotations being "
+                     "complete does not prove the real path ran")
+    if cfg.get("proof_spec_table"):
+        notes.append("proof spec table: check the reviewer's proof "
+                     "requirements item by item (built package vs "
+                     "source run, old-version state copy vs fresh "
+                     "store, saved job natural trigger vs manual "
+                     "run/new job); listing residuals in the body "
+                     "does not make a weaker proof meet the spec")
+    if cfg.get("saved_data_compat_decision"):
+        notes.append("saved-data compatibility: when a behaviour "
+                     "change touches saved jobs/data and author "
+                     "intent is unrecoverable (e.g. a bare token "
+                     "that may be prose), frame it up front as a "
+                     "maintainer either/or -- preserve old behaviour "
+                     "with upgrade proof, or accept the change and "
+                     "document how to mark the literal form -- "
+                     "instead of letting review dig it out")
+    if cfg.get("sibling_char_class_matrix"):
+        notes.append("sibling character-class matrix: when two "
+                     "implementations classify characters (Go/web), "
+                     "compare class by class on both sides -- "
+                     "Unicode Script vs Script_Extensions (e.g. "
+                     "the long-vowel mark), Bopomofo, iteration "
+                     "marks, halfwidth kana -- one side fixed does "
+                     "not mean the classes agree")
+    if cfg.get("patch_narrowing_coverage"):
+        notes.append("patch narrowing: shrinking a dependency "
+                     "patch to what upstream still lacks inherits "
+                     "upstream's omissions; diff the narrowed patch "
+                     "against the old patch's coverage -- anything "
+                     "the old patch handled that upstream does not "
+                     "is a regression, not a simplification")
+    if cfg.get("conflict_resolution_route"):
+        notes.append("conflicted branch has no Update-branch "
+                     "button: resolve conflicts on the web taking "
+                     "the main side to land the merge commit, then "
+                     "overwrite whole files with the tested merged "
+                     "tree; pushing the full tree diff instead "
+                     "cannot carry workflow files or binaries and "
+                     "pollutes history with a fake merge")
+    if cfg.get("first_contributor_ci_approval"):
+        notes.append("first-contributor CI gate: workflows may "
+                     "sit at 'awaiting maintainer approval' and "
+                     "mergeable=blocked with zero check runs -- "
+                     "that is not a red CI; report it as waiting "
+                     "on approval, never as failing checks")
     if cfg.get("sibling_implementations"):
         # memos #6866: the editor fix left the Go snippet parser with
         # the same bug; one implementation fixed != bug fixed.

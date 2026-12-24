@@ -1,0 +1,33 @@
+# First-hand (2026-12, PR #6866): external PRs open, no CLA found;
+# CodeRabbit reviews each head; first-contributor workflows wait for
+# maintainer approval (blocked with zero runs != red CI). The bug
+# lived in two parsers at once (web editor bundle + Go goldmark
+# snippet), the fix landed partly as a pnpm patch on the editor
+# package, and narrowing that patch after upstream shipped its own
+# CJK flanking inherited upstream omissions (Bopomofo) while the Go
+# side missed Script_Extensions characters (long-vowel mark).
+# DCO / Verified / title grammar: NOT verified -> off.
+name = "memos"
+description = "Memos: dual web/Go parsers, dependency patch, CodeRabbit review."
+last_verified = "2026-12-24"
+notes = "DCO/Verified/title policy unverified, left off. Conflicted branch: web-resolve taking main side, then overwrite with the tested merged tree."
+
+[checks]
+worktree = "warn"
+behind = "warn"
+conflicts = "required"
+secrets = "required"
+proof = "warn"
+
+[path_rules]
+test_pairing = "warn"
+severity = "warn"
+
+[process]
+external_pr = "open"
+sibling_implementations = true
+negative_control_matrix = true
+sibling_char_class_matrix = true
+patch_narrowing_coverage = true
+conflict_resolution_route = true
+first_contributor_ci_approval = true

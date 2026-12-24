@@ -31,6 +31,13 @@ All notable changes to Pawlish （一把过） are documented here. The format f
   `coverage_gate` warn-vs-required semantics, PR-cap / ok-to-test /
   CLA-label process reminders, and citriage skipped-aggregation
   (skipped/cancelled/approval-gated checks are not failures).
+- Own-PR review-round lessons (2026-12-24): nine opt-in
+  `[process]` WARN reminders -- `edited_review_reread`,
+  `reuse_existing_parser`, `mock_keep_production_path`,
+  `proof_spec_table`, `saved_data_compat_decision` (openclaw),
+  `sibling_char_class_matrix`, `patch_narrowing_coverage`,
+  `conflict_resolution_route`, `first_contributor_ci_approval`
+  (new `memos` preset, 24 built-ins). Generic preset unchanged.
 - memos #6866 lessons: `[process] sibling_implementations` and
   `negative_control_matrix` reminders, plus a diff-detected
   dependency-patch note (`patches/*.patch` in the change: disclose

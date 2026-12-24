@@ -410,7 +410,7 @@ proof 标 STALE 或 `check` 里 `proof` 项 FAIL 时，不要改记录、
 
 ## preset 一览与选择
 
-共 23 个内置 preset（以 `pawlish --list-presets` 实际输出为准）：
+共 24 个内置 preset（以 `pawlish --list-presets` 实际输出为准）：
 
 | preset | 适用仓库 | 要点 |
 |---|---|---|
@@ -426,6 +426,7 @@ proof 标 STALE 或 `check` 里 `proof` 项 FAIL 时，不要改记录、
 | `liquibase` | Liquibase | 政策多未核实，只做分支状态检查 |
 | `node` | Node.js | 逐 commit DCO、子系统前缀标题 |
 | `open-code-review` | OpenCodeReview | Alibaba CLA、Conventional Commits、AI 披露带工具/模型 |
+| `memos` | Memos | web/Go 双解析器、依赖 patch、CodeRabbit |
 | `openclaw` | OpenClaw | 重 proof 的评审 |
 | `pytorch` | PyTorch | Foundation CLA、release-notes 标签 |
 | `react` | React | Meta CLA、Summary + 测试说明、UI 改动要截图、lockfile 作用域 WARN |

@@ -11,7 +11,7 @@
 # DCO / Verified / title grammar: NOT verified -> off.
 name = "openclaw"
 description = "OpenClaw: four-section template, proof-heavy review, fast occupancy."
-last_verified = "2026-12-22"
+last_verified = "2026-12-24"
 notes = "DCO/Verified/title policy unverified, left off. Merge main before pushing: a stale fork base inflates the diff and conflicts."
 
 [checks]
@@ -43,3 +43,13 @@ severity = "warn"
 external_pr = "open"
 occupancy_recheck = true
 review_trigger = "@clawsweeper re-review"
+# 2026-12-24 (#229990 re-review rounds): reasons hid in the edited
+# clawsweeper comment; hand-rolled code-span scanner missed tilde
+# fences; test mock re-implemented the resolver; proof spec was
+# built package + old-version state + natural trigger; bare-token
+# saved-job intent needed a maintainer either/or.
+edited_review_reread = true
+reuse_existing_parser = true
+mock_keep_production_path = true
+proof_spec_table = true
+saved_data_compat_decision = true

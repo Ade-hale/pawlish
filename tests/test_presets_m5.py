@@ -24,7 +24,7 @@ NEW = ["kubernetes", "rust", "go", "cpython", "node", "react", "vue",
 ALL = sorted(NEW + ["generic", "openclaw", "spring-ai", "hikaricp",
                     "liquibase", "open-code-review", "angular",
                     "nextjs", "elasticsearch", "grpc-java",
-                    "druid", "requests", "openai-java"])
+                    "druid", "requests", "openai-java", "memos"])
 
 
 def git(repo, *args):

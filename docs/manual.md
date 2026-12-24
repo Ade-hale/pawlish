@@ -452,7 +452,7 @@ and list what was not tested.
 
 ## Presets
 
-23 built-in presets (`pawlish --list-presets` is the source of
+24 built-in presets (`pawlish --list-presets` is the source of
 truth):
 
 | Preset | For | Highlights |
@@ -469,6 +469,7 @@ truth):
 | `liquibase` | Liquibase | Policy mostly unverified; branch-state checks only |
 | `node` | Node.js | DCO per commit, subsystem-prefix titles |
 | `open-code-review` | OpenCodeReview | Alibaba CLA, Conventional Commits, AI disclosure with tool/model |
+| `memos` | Memos | Dual web/Go parsers, dependency patch, CodeRabbit |
 | `openclaw` | OpenClaw | Proof-heavy review |
 | `pytorch` | PyTorch | Foundation CLA, release-notes label |
 | `react` | React | Meta CLA, Summary + test notes, screenshots for UI changes, lockfile-scope WARN |

@@ -289,6 +289,15 @@ def run_check(args):
             or process.get("ci_skip_title_prefix") \
             or process.get("pr_stack_max") \
             or process.get("backport_title") \
+            or process.get("edited_review_reread") \
+            or process.get("reuse_existing_parser") \
+            or process.get("mock_keep_production_path") \
+            or process.get("proof_spec_table") \
+            or process.get("saved_data_compat_decision") \
+            or process.get("sibling_char_class_matrix") \
+            or process.get("patch_narrowing_coverage") \
+            or process.get("conflict_resolution_route") \
+            or process.get("first_contributor_ci_approval") \
             or any("/patches/" in ("/" + x) and x.endswith(".patch")
                    for x in changed_paths) \
             or process.get("labels_suggest"):

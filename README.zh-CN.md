@@ -143,10 +143,10 @@ preset 命令）、`pr_size`/`media_evidence`/`breaking_change`、
 `proof`（存在/通过/与 HEAD 一致）、`cla`（仅提醒，无法本地验证
 签署）。每项分 `PASS/FAIL/WARN/UNKNOWN/SKIP`，UNKNOWN 绝不冒充 PASS。
 
-## 🏯 Preset — 23 大门派，23 套门规
+## 🏯 Preset — 24 大门派，24 套门规
 
 政策检查由 **preset 门控**：19 大门派、19 套门规，generic 不猜仓库
-要不要 DCO/Verified。共 23 个内置 preset（`pawlish --list-presets`，
+要不要 DCO/Verified。共 24 个内置 preset（`pawlish --list-presets`，
 或 `pawlish presets --json`），均为头部标注一手来源与
 `last_verified` 的 TOML；未核实的政策保持 `off` 并注明，绝不编造。
 贡献新 preset 见

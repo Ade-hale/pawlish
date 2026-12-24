@@ -210,6 +210,22 @@ fixup_commits = true        # feedback as fixup! commits, autosquashed
 ci_skip_title_prefix = "[no-ci]"  # title prefix that disables CI
 pr_stack_max = 9            # max PRs in one stack
 backport_title = "[X.Y] <original title> (GH-NNNNNN)"
+# Review-round lessons (WARN only, opt-in per repo, never generic
+# hard rules): edited bot review holds the blocking reasons;
+# reuse the repo parser; mocks keep the real helper; proof spec
+# checked item by item; saved-data intent = maintainer either/or;
+# sibling char-class matrix; patch narrowing vs old coverage;
+# conflicted branch web-resolve route; first-contributor CI
+# approval gate (blocked != red).
+edited_review_reread = true
+reuse_existing_parser = true
+mock_keep_production_path = true
+proof_spec_table = true
+saved_data_compat_decision = true
+sibling_char_class_matrix = true
+patch_narrowing_coverage = true
+conflict_resolution_route = true
+first_contributor_ci_approval = true
 labels_suggest = []
 breaking_api_globs = ["src/api/**"]
 severity = "warn"

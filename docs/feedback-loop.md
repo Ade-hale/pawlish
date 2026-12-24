@@ -112,3 +112,35 @@ stay flagged), `ci_skip_title_prefix` + `pr_stack_max` (pytorch,
 title-aware when the prefix is present), `backport_title`
 (cpython), with type validation and red/green fixtures
 (`tests/test_sampling_20261224.py`). No queued items.
+
+### Own-PR review rounds (2026-12-24, openclaw #229990, memos #6866)
+
+One day of re-review rounds on our own PRs, fed back the same day
+as opt-in `[process]` reminders (WARN only; generic preset stays
+silent, one repo's rules never become generic hard rules):
+`edited_review_reread` (blocking reasons lived only in the edited
+clawsweeper comment; unchanged comment count/labels did not mean
+unreviewed, and the silver/gold/diamond rating reads separately
+from status), `reuse_existing_parser` (hand-rolled code-span
+scanner missed tilde fences and triple-backtick inline spans;
+matrix = fence kind x run length x unclosed x escaped),
+`mock_keep_production_path` (test double re-implemented the
+resolver, so it tested a fake; annotations complete != real path
+ran), `proof_spec_table` (built package + old-version state copy
++ saved-job natural trigger vs source + fresh store + manual run;
+residuals in the body do not meet the spec),
+`saved_data_compat_decision` (bare-token intent in saved jobs is
+unrecoverable: frame a maintainer either/or with a literal-marking
+form up front). New `memos` preset (24 built-ins) carries the
+sibling side: `sibling_char_class_matrix` (Script vs
+Script_Extensions long-vowel mark, Bopomofo, iteration marks,
+halfwidth kana, compared class by class on both parsers),
+`patch_narrowing_coverage` (narrowing a dependency patch inherits
+upstream omissions; diff against the old patch's coverage),
+`conflict_resolution_route` (conflicted branch has no
+Update-branch button: web-resolve taking the main side, then
+overwrite whole files; a full-tree push cannot carry workflow
+files or binaries), `first_contributor_ci_approval`
+(mergeable=blocked with workflows awaiting maintainer approval is
+not a red CI). Type validation + fixtures in
+`tests/test_lessons_20261224.py`.

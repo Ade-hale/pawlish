@@ -101,3 +101,29 @@ WARN）`perf_size_evidence`（vue）、`fixup_commits`（angular，
 `pr_stack_max`（pytorch，标题带前缀时提醒更强）、
 `backport_title`（cpython），带类型校验与红绿 fixture
 （`tests/test_sampling_20261224.py`）。无排队项。
+
+### 自家 PR 重审轮（2026-12-24，openclaw #229990、memos #6866）
+
+一天里自家 PR 的重审轮次，同日反哺为 opt-in 的 `[process]`
+提醒（只 WARN；generic preset 保持沉默，一家的规矩不写成通用
+硬规则）：`edited_review_reread`（阻塞原因只在机器人编辑过的
+评审评论里，评论数/标签不变不等于没评审，silver/gold/diamond
+rating 与 status 分开看）、`reuse_existing_parser`（自写
+code-span 扫描漏 tilde fence 与三反引号 inline span；矩阵 =
+fence 种类 × 反引号长度 × 未闭合 × 转义）、
+`mock_keep_production_path`（测试替身重实现了 production
+resolver，等于测假货；标注齐全不等于测到真路径）、
+`proof_spec_table`（built 包 + 旧版 state 副本 + 已保存 job
+自然触发，对源码 + 新建 store + 手动触发；残余写进正文不等于
+证明达标）、`saved_data_compat_decision`（已保存 job 裸 token
+意图不可恢复，提前框成维护者二选一并给 literal 标记法）。
+新增 `memos` preset（共 24 个内置）承载双实现一侧：
+`sibling_char_class_matrix`（Script 与 Script_Extensions 的
+长音符、注音、迭代符号、半角假名，双端逐类对照）、
+`patch_narrowing_coverage`（收窄依赖 patch 会继承上游遗漏，
+对照旧 patch 覆盖面）、`conflict_resolution_route`（冲突分支
+没有 Update branch 按钮：网页解冲突取 main 侧落 merge commit
+再整文件覆盖；推全差异带不了 workflow 文件和二进制）、
+`first_contributor_ci_approval`（workflow 等维护者批准时的
+blocked 不是 CI 红）。类型校验与 fixture 在
+`tests/test_lessons_20261224.py`。

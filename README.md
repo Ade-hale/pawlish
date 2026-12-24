@@ -186,11 +186,11 @@ need commits); override `stages:` if you want it earlier.
 Every check reports `PASS / FAIL / WARN / UNKNOWN / SKIP`. `UNKNOWN` means
 "could not determine" and is never silently counted as a pass.
 
-## 🏯 Presets — 23 大门派，23 套门规
+## 🏯 Presets — 24 大门派，24 套门规
 
 Policy checks are **preset-gated**: with the generic preset, pawlish does
 not guess that your repo wants DCO or Verified. Every school has its
-own house rules — 23 大门派，23 套门规 — and there are 23 built-in
+own house rules — 24 大门派，24 套门规 — and there are 24 built-in
 presets (`pawlish --list-presets`, or `pawlish presets --json`). Each is
 a plain TOML file whose header cites first-hand sources and a
 `last_verified` date; unverified policy is left `off` with a note, never
