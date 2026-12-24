@@ -231,6 +231,21 @@ breaking_api_globs = ["src/api/**"]
 severity = "warn"
 ```
 
+```toml
+[gate]
+# Hard gate phase 1 (pawlish check --gate; manual "Hard gate").
+# mode: opt-in (spec only, runs on --gate or gate file) |
+# required (always runs) | off. Built-ins ship opt-in; one repo's
+# proof spec never becomes generic policy.
+mode = "opt-in"
+proof_required = true
+proof_package = "built"          # built | source | any
+proof_trigger = "natural-timer"  # natural-timer | manual | any
+proof_endpoint = "any"           # mock | real-model | any
+proof_state_source_forbidden = ["hand-constructed", "fresh-store"]
+proof_required_scenarios = []    # scenario ids every gate must declare
+```
+
 ## Semantics worth knowing
 
 - **Reverse polarity is first-class.** `ai.mode =

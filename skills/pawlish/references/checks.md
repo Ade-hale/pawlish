@@ -32,6 +32,9 @@ assumes no repository policy.
 
 | `homu_ignore`/`lockfile_scope` | homu-ignore marker pairing + disclosure placement (rust); new lockfile/resolution packages must belong to that lockfile's scope, not another lockfile's (react #37191) | WARN only | pair the markers / wrap the disclosure; move the fix to the lockfile that actually contains the package |
 
+| `gate`/`proof_spec`/`residual_anchor`/`review_trigger`/`patch_narrowing`/`review_reread`/`compat_decision` | hard gate declarations in `.pawlish/gate.toml` bound to head: proof spec vs preset, residuals anchored in body, exact comment trigger, patch coverage lost while narrowing, edited-review/compat declaration completeness, waiver reason+expiry | FAIL: spec miss, unanchored residual, missing trigger, dropped coverage token, stale head, thin/expired waiver | fix declaration or code; carry spec miss as anchored `proof*` residual; waive with >=20-char reason + expiry (summarised, never silent) |
+| `mock_shape` | mock factory in added test lines re-implementing production decisions | WARN only (shadow) | move seam below the real helper, or waive with reason |
+
 Exit codes (`check`): 0 = no FAIL (`--strict`: WARN/UNKNOWN also 1),
 1 = FAIL, 2 = usage/environment error. `record` returns the recorded
 command's exit code. `proof`: 0 emitted, 1 aborted at preview,

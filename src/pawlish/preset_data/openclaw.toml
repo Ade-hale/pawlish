@@ -53,3 +53,14 @@ reuse_existing_parser = true
 mock_keep_production_path = true
 proof_spec_table = true
 saved_data_compat_decision = true
+
+# Hard gate phase 1 (opt-in: pawlish check --gate). Proof spec from
+# #229990 re-review rounds: built package, state written by the old
+# published version, natural timer trigger. Mock endpoint allowed
+# when declared as a residual anchored in the body.
+[gate]
+mode = "opt-in"
+proof_required = true
+proof_package = "built"
+proof_trigger = "natural-timer"
+proof_state_source_forbidden = ["hand-constructed", "fresh-store", "fresh store"]

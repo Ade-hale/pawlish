@@ -31,3 +31,10 @@ sibling_char_class_matrix = true
 patch_narrowing_coverage = true
 conflict_resolution_route = true
 first_contributor_ci_approval = true
+
+# Hard gate phase 1 (opt-in: pawlish check --gate). No proof spec
+# verified for this repo; the gate value here is patch-narrowing
+# coverage (Bopomofo regression) and residual anchoring.
+[gate]
+mode = "opt-in"
+proof_required = false

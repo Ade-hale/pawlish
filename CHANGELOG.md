@@ -8,6 +8,17 @@ All notable changes to Pawlish （一把过） are documented here. The format f
 
 ### Added
 
+- Hard gate phase 1 (`pawlish check --gate`, `.pawlish/gate.toml`
+  declarations bound to head): proof-spec table vs preset spec
+  (built/state source/trigger/scenarios with evidence), residual
+  anchors required in the PR body, exact review-trigger check for
+  comment drafts, dependency-patch narrowing coverage diff
+  (dropped script/class tokens FAIL unless explained in body),
+  edited-review re-read and saved-data compat declaration
+  completeness, reasoned expiring waivers always summarised.
+  Mock re-implementation shape detection ships shadow-only (WARN,
+  never FAIL). Built-in presets carry opt-in specs (openclaw,
+  memos); generic assumes none. `--comment-file` added.
 - `pawlish triage-ci`: judge CI failures against the change scope.
   Given failing test identifiers and the branch diff, each failure is
   classified related / unrelated / unknown with evidence (module,

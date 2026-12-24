@@ -13,6 +13,7 @@ import os
 import sys
 
 from . import checks as C
+from . import gate as G
 from . import filechecks as F
 from . import citriage as T
 from . import messages as M
@@ -148,6 +149,15 @@ def run_check(args):
                 body = fh.read()
         except OSError as exc:
             print("error: cannot read --body-file: %s" % exc, file=sys.stderr)
+            return 2
+    comment = None
+    if getattr(args, "comment_file", None):
+        try:
+            with open(args.comment_file, encoding="utf-8") as fh:
+                comment = fh.read()
+        except OSError as exc:
+            print("error: cannot read --comment-file: %s" % exc,
+                  file=sys.stderr)
             return 2
     pr_note = None
     if args.pr is not None:
@@ -306,6 +316,20 @@ def run_check(args):
     add("proof", lambda: C.check_proof(repo, args.branch,
                                        preset.mode("proof"),
                                        preset=preset, body=body))
+    # Hard gate phase 1: runs on --gate, when .pawlish/gate.toml
+    # exists, or when the preset forces it ([gate] mode="required").
+    # A supplied comment draft always gets the trigger check.
+    gate_summary = None
+    gate_file = getattr(args, "gate_file", None)
+    if G.gate_active(preset, getattr(args, "gate", False),
+                     G.gate_path(repo, gate_file)):
+        gate_checks, gate_summary = G.run_gate_checks(
+            repo, args.branch, merge_base, changed, preset, body,
+            comment, gate_file=gate_file)
+        results.extend(gate_checks)
+    elif comment is not None and \
+            preset.section("process").get("review_trigger"):
+        results.append(G._check_review_trigger(preset, comment))
     if getattr(args, "ci_failures_file", None):
         try:
             with open(args.ci_failures_file, encoding="utf-8") as fh:
@@ -351,6 +375,7 @@ def run_check(args):
             "preset": {"name": preset.name, "source": preset.source,
                        "last_verified": preset.last_verified},
             "checks": [c.as_dict() for c in results],
+            "gate": gate_summary,
             "summary": counts, "result": overall,
         }, indent=2, ensure_ascii=False))
     elif getattr(args, "sarif", False):
@@ -553,6 +578,16 @@ def main(argv=None):
                         "adds ci-triage (related vs upstream flaky)")
     p.add_argument("--strict", action="store_true",
                    help="WARN/UNKNOWN also exit 1")
+    p.add_argument("--gate", action="store_true",
+                   help="run the hard gate: .pawlish/gate.toml "
+                        "declarations bound to head (proof spec, "
+                        "residual anchors, patch coverage, waivers)")
+    p.add_argument("--gate-file", default=None,
+                   help="gate declaration file (default: "
+                        "<repo>/.pawlish/gate.toml)")
+    p.add_argument("--comment-file", default=None,
+                   help="draft PR comment file; checked for the "
+                        "preset's exact review trigger")
     fmt = p.add_mutually_exclusive_group()
     fmt.add_argument("--json", action="store_true")
     fmt.add_argument("--markdown", action="store_true")

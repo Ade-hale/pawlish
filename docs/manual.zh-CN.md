@@ -267,6 +267,63 @@ JSON 输出结构：
 }
 ```
 
+### 硬关卡：`pawlish check --gate`
+
+提醒守不住最后一关：评审一轮轮挖的都是同类形态（证明低于规格、
+残余没进正文、收窄依赖 patch 时静默丢覆盖、评论缺确切的
+re-review 触发词）。硬关卡把这些变成 `.pawlish/gate.toml` 里的
+结构化声明（本地文件，不提交），绑定当前 head——代码动了，
+声明必须重签。
+
+```bash
+pawlish check --preset openclaw --gate \
+  --body-file pr-body.md --comment-file comment.md
+```
+
+`.pawlish/gate.toml` 存在时也会自动跑；preset 设
+`[gate] mode = "required"` 则强制跑。内置 preset 是
+`mode = "opt-in"` 加各自规格（openclaw：built 包、旧版 state、
+自然触发；memos：无证明规格），所以没有 gate 文件的 CI 不受
+影响，`generic` 不假设任何规格。给了 `--comment-file` 就一定
+查确切触发词。
+
+声明格式见英文手册同节示例（head、[[residual]]、[proof] +
+[[proof.scenario]]、[review_reread]、[compat_decision]、
+[[waiver]]）。
+
+检查项，除注明外都是 FAIL：
+
+- `gate`：文件可解析、head 绑定一致、豁免形态合法。豁免理由
+  至少 20 字、带未来 `expires` 日期；过期或理由太薄直接 FAIL。
+  有效豁免把对应检查转 WARN 并把理由记在案，每次运行汇总残余
+  与豁免清单，不许静默。head 绑定和豁免形态本身不可豁免。
+- `proof_spec`：声明与 preset 规格逐项对表（package/trigger/
+  endpoint、禁止的 state 来源如 hand-constructed），必备场景
+  齐全，evidence 指向本 head 的新鲜 proof 记录或真实文件。
+  规格没满可以作为 id 以 `proof` 开头的 [[residual]] 锚进正文
+  公开携带（WARN）；把弱证明说成达标则 FAIL。
+- `residual_anchor`：每条残余必须出现在 PR 正文里
+  （`<!-- pawlish:residual <id> -->` 锚点或 keywords 全命中）。
+  有残余没正文 FAIL。
+- `review_trigger`：评论草稿含 preset 的确切触发词原文。
+  普通措辞触发不了机器人。
+- `patch_narrowing`：修改或改名升级的 `patches/*.patch` 相对旧
+  patch 不得丢覆盖 token（Unicode 属性转义、脚本/类名如
+  Bopomofo），除非每个丢弃 token 都在正文点名并说明为何安全。
+  把 patch 收窄到上游还缺的部分会继承上游遗漏，那是退步，
+  不是简化。
+- `mock_shape`（shadow，仅 WARN）：新增测试行里 mock factory
+  体内出现分支/过滤/重推导判定，说明替身在重实现 production
+  逻辑、测的是假货。启发式检查带 file:line 证据警告，一期
+  永不 FAIL；fake 合法时写理由豁免。
+- `review_reread` / `compat_decision`：preset 标记时查声明
+  完整性。内容真伪作者签字，完整性机器查。兼容选项必须包含
+  保留存量语义，不能只有新行为的几种口味，正文必须写明决策。
+
+gate 汇总（残余、豁免、head）在 `gate` 检查详情里，`--json`
+时在顶层 `gate` 键下。不贴进 PR 正文；正文带的是残余本身。
+矩阵生成器与对抗轮是二期。
+
 ### `pawlish record`
 
 跑一条真实命令并把结果记成 proof 记录。

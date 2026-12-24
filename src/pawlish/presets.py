@@ -91,9 +91,16 @@ ENUMS = {
     # codecov/patch required (grpc-java) vs warning-only (django).
     ("path_rules", "coverage_gate"): ("warn", "required", "off"),
     ("path_rules", "lockfile_scope"): ("warn", "off"),
+    # Hard gate (phase 1): opt-in specs ship in built-in presets;
+    # "required" forces the gate even without --gate / gate file.
+    ("gate", "mode"): ("required", "opt-in", "off"),
+    ("gate", "proof_package"): ("built", "source", "any"),
+    ("gate", "proof_trigger"): ("natural-timer", "manual", "any"),
+    ("gate", "proof_endpoint"): ("mock", "real-model", "any"),
 }
 SECTIONS = ("checks", "legal", "title", "commits", "branch",
-            "branch_routing", "pr_body", "path_rules", "ai", "process")
+            "branch_routing", "pr_body", "path_rules", "ai", "process",
+            "gate")
 TABLE_ARRAYS = ("fragments", "companion", "generated", "commands",
                 "license_header", "branch_routing_rules", "lockfile",
                 "author_exemptions", "conditional_sections")
@@ -161,6 +168,10 @@ SECTION_KEYS = {
                 "size_fail_files", "trivial_max_lines", "stack_max",
                 "scope_warn_dirs", "labels_suggest", "breaking_api_globs",
                 "severity"},
+    "gate": {"mode", "proof_required", "proof_package",
+             "proof_trigger", "proof_endpoint",
+             "proof_state_source_forbidden",
+             "proof_required_scenarios", "severity"},
 }
 
 
@@ -251,6 +262,8 @@ def _parse_value(val):
                 raise ValueError("unsupported inline table entry: %r" % part)
             table[m.group(1)] = _parse_value(m.group(2))
         return table
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", val):
+        return val  # bare TOML date: keep ISO string (gate expires)
     try:
         return int(val.replace("_", ""))
     except ValueError:
@@ -301,11 +314,18 @@ def _parse_toml_fallback(text):
         if line.startswith("[[") and line.endswith("]]"):
             name = line[2:-2].strip()
             entry = {}
-            root.setdefault(name, [])
-            if not isinstance(root[name], list):
+            parts = [p.strip() for p in name.split(".")]
+            node = root
+            for part in parts[:-1]:
+                node = node.setdefault(part, {})
+                if not isinstance(node, dict):
+                    raise ValueError("preset: %r used as both table "
+                                     "and table-array" % name)
+            node.setdefault(parts[-1], [])
+            if not isinstance(node[parts[-1]], list):
                 raise ValueError("preset: %r used as both table and "
                                  "table-array" % name)
-            root[name].append(entry)
+            node[parts[-1]].append(entry)
             cur = entry
             continue
         if line.startswith("[") and line.endswith("]"):
@@ -454,6 +474,7 @@ class Preset:
             ("process", "conflict_resolution_route"),
             ("process", "first_contributor_ci_approval"),
 
+            ("gate", "proof_required"),
             ("ai", "autonomous_forbidden"),
             ("ai", "first_time_agent_forbidden"),
         }

@@ -58,6 +58,16 @@ decisions stay with the human unless they explicitly asked you to.
    - `SKIP` — not applicable; fine.
    Re-run `check` after fixing until no FAIL remains.
 
+   Before pushing a re-review round, also run the hard gate when
+   the preset carries a spec (openclaw, memos) or a gate file
+   exists: `pawlish check --preset <preset> --gate --body-file
+   <pr-body.md> --comment-file <comment.md> --json`. Declarations
+   live in `.pawlish/gate.toml` bound to head (manual "Hard gate");
+   fix FAIL, carry spec misses only as body-anchored residuals,
+   waive only with a written reason and expiry, and report the
+   residual/waiver summary to the human. `mock_shape` is shadow
+   WARN only.
+
 3. **Record proof.** Run the real test command through the recorder
    so evidence is bound to the exact HEAD:
 

@@ -300,6 +300,113 @@ JSON shape:
 }
 ```
 
+### Hard gate: `pawlish check --gate`
+
+Reminders do not hold the last line: review rounds kept digging out
+the same shapes (proof below spec, residuals missing from the body,
+a narrowed dependency patch silently dropping coverage, a comment
+without the exact re-review trigger). The hard gate turns those into
+structured declarations in `.pawlish/gate.toml` (local, not
+committed), bound to the current head -- code moves, declarations
+must be re-signed.
+
+```bash
+pawlish check --preset openclaw --gate \
+  --body-file pr-body.md --comment-file comment.md
+```
+
+The gate also runs when `.pawlish/gate.toml` exists, or when a
+preset sets `[gate] mode = "required"`. Built-in presets ship
+`mode = "opt-in"` with their spec (openclaw: built package,
+old-version state, natural-timer trigger; memos: no proof spec),
+so CI without a gate file is unchanged, and `generic` assumes no
+spec at all. A supplied `--comment-file` always gets the exact
+review-trigger check.
+
+```toml
+head = "<full or >=7-char prefix of current HEAD>"
+
+[[residual]]
+id = "mock-endpoint"
+keywords = ["mock model"]   # all must appear in the PR body,
+                            # or anchor: <!-- pawlish:residual mock-endpoint -->
+
+[proof]
+package = "built"           # built | source
+state_source = "openclaw@2026.12.19 published"
+trigger = "natural-timer"   # natural-timer | manual
+endpoint = "mock"           # mock | real-model
+required_scenarios = ["inline-literal", "disallowed"]
+
+[[proof.scenario]]
+id = "inline-literal"
+expect = "ok, literal reaches model"
+evidence = "record:live4"   # proof record label at this head,
+                            # or a file path in the repo
+
+[review_reread]             # when the preset flags edited reviews
+head = "<current HEAD>"
+comment_id = "7935185474"   # the edited review comment re-read
+edited_at = "2026-12-24T15:10:53+08:00"
+blocking_items = ["code-region literals", "compat decision"]
+# or: applies = false + reason = "first submission, no review yet"
+
+[compat_decision]           # when saved-data behaviour changes
+options = ["preserve saved-job literal semantics",
+           "accept change, document literal marking"]
+recommended = "preserve saved-job literal semantics"
+awaiting = "maintainer"
+# or: applies = false + reason = "no saved data touched"
+
+[[waiver]]
+check = "proof_spec"
+reason = "built package cannot run on this host; CI built run covers it"
+expires = "2027-01-31"
+```
+
+Checks, all FAIL unless noted:
+
+- `gate`: file parses, head binding matches, waiver shape valid.
+  Waivers need a reason of at least 20 characters and a future
+  `expires` date; expired or thin waivers FAIL. A valid waiver turns
+  its check into WARN with the reason on the record, and every run
+  summarises residuals and waivers -- never silent. Head binding
+  and waiver shape themselves are never waivable.
+- `proof_spec`: declaration vs preset spec item by item
+  (package/trigger/endpoint, forbidden state sources such as
+  hand-constructed), required scenarios present, evidence points at
+  a fresh proof record at this head or a real file. A spec miss may
+  be carried openly as a `[[residual]]` whose id starts with
+  `proof`, anchored in the body (WARN); presenting a weaker proof
+  as meeting spec FAILs.
+- `residual_anchor`: every declared residual appears in the PR
+  body via `<!-- pawlish:residual <id> -->` or all its keywords.
+  Residuals without a body FAIL.
+- `review_trigger`: the comment draft contains the preset's exact
+  trigger verbatim. Plain wording does not re-run the bot.
+- `patch_narrowing`: a modified or version-renamed
+  `patches/*.patch` must not lose coverage tokens (Unicode property
+  escapes, script/class names such as Bopomofo) versus the old
+  patch, unless each dropped token is named in the PR body with
+  why dropping it is safe. Narrowing a patch to what upstream
+  still lacks inherits upstream's omissions; that is a regression,
+  not a simplification.
+- `mock_shape` (shadow, WARN only): a mock factory in added test
+  lines whose body branches/filters/re-derives decisions is
+  re-implementing production logic and tests a fake. Heuristic, so
+  it warns with file:line evidence and never FAILs in phase 1;
+  waive it with a reason when the fake is legitimate.
+- `review_reread` / `compat_decision`: declaration completeness
+  when the preset flags them. Content truth is signed by the
+  author; completeness is checked. Compat options must include
+  preserving saved-data semantics, not only flavours of the new
+  behaviour, and the body must state the decision.
+
+Gate summary (residuals, waivers, head) is in the `gate` check
+detail and, with `--json`, under the top-level `gate` key. It is
+not pasted into the PR body; the body carries the residuals
+themselves. Matrix generation and the adversary round are phase 2.
+
 ### `pawlish record`
 
 Run a real command and store the result as a proof record.

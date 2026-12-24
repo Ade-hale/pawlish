@@ -102,6 +102,11 @@ pawlish proof
 # CI red but not your fault? Judge failures against the change scope
 pawlish triage-ci --failure ":grpc-xds:test FooTest FAILED"
 pawlish check --ci-failures-file failures.txt   # same, as a check
+
+# Hard gate: structured declarations bound to head (proof spec,
+# residual anchors in body, patch coverage, exact review trigger)
+pawlish check --preset openclaw --gate \
+               --body-file pr-body.md --comment-file comment.md
 ```
 
 Output formats: terminal (default), `--json`, `--markdown`,
