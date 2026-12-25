@@ -288,8 +288,9 @@ pawlish check --preset openclaw --gate \
 查确切触发词。
 
 声明格式见英文手册同节示例（head、[[residual]]、[proof] +
-[[proof.entry]] 入口矩阵、[[proof.scenario]]、[review_reread]、
-[compat_decision]、[[waiver]]）。
+[[proof.entry]] 入口矩阵、[[proof.baseline]] 基线对照、
+[[proof.typecheck]] 类型检查 shard、[[proof.scenario]]、
+[review_reread]、[compat_decision]、[[waiver]]）。
 
 检查项，除注明外都是 FAIL：
 
@@ -314,6 +315,23 @@ pawlish check --preset openclaw --gate \
   留痕）。入口有哪些随改动而定，generic 不硬编码入口名；机器
   查矩阵完整性，枚举本身作者签字。正文从不提某个入口则 WARN
   （文档承诺与入口表须对齐，`body_keywords` 可改匹配词）。
+- `baseline_diff`：每个入口同一组输入的旧版对分支 diff
+  （`[[proof.baseline]]` 入口/输入/旧行为/分支行为/判定/证据），
+  与入口矩阵双向对齐——矩阵外的基线行、或矩阵入口缺基线行都
+  FAIL。preset 可要求这一维度（`baseline_required`，openclaw
+  已开）。行为变了却判定缺失或写 `unchanged` 直接 FAIL：按新
+  预期写的测试在给自己的假设背书，抓不住旧行为回归（交互
+  反引号 `$skill` 旧版展开、分支变字面，套件全绿）。
+  `intended-change` 必须带评审能判断的理由；单测记录当证据
+  FAIL。哪些输入重要随改动而定、作者签字，机器查完整性与
+  一致性。正文从不提基线对照则 WARN。
+- `typecheck_shards`：触碰文件所在的类型检查 shard 必须跑完
+  （`[[proof.typecheck]]` shard/result/证据，可选 `covers`
+  glob；声明了 covers 时每个改动的代码文件必须命中一个）。
+  preset 可要求（`typecheck_required`，openclaw 已开）。
+  `result` 不是 `pass` 直接 FAIL——shard 超时写成残余靠 CI
+  不是类型检查，里面的 fixture 类型错误会漏到评审。超时就
+  拆小跑完；真跑不了只有带理由+过期的豁免能过（WARN 留痕）。
 - `residual_anchor`：每条残余必须出现在 PR 正文里
   （`<!-- pawlish:residual <id> -->` 锚点或 keywords 全命中）。
   有残余没正文 FAIL。

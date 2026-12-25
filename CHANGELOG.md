@@ -8,6 +8,23 @@ All notable changes to Pawlish （一把过） are documented here. The format f
 
 ### Added
 
+- Hard gate baseline diff + typecheck shards (`baseline_diff`,
+  `typecheck_shards` checks): every entry in the matrix needs a
+  same-input old-version-vs-branch row (`[[proof.baseline]]`
+  entry/input/baseline/branch/verdict/evidence, aligned both
+  ways with `[[proof.entry]]`); behaviour that changed with
+  verdict missing or `unchanged` FAILs, `intended-change`
+  needs a reason, unit-test record evidence FAILs. And the
+  typecheck shard(s) covering touched files must be declared
+  run to `pass` (`[[proof.typecheck]]`, optional `covers`
+  globs checked against changed code files); timeout/residual
+  results FAIL, waiver only. Presets may require either
+  dimension (`baseline_required` / `typecheck_required`, both
+  now on for openclaw; generic silent). Motivated by a PR
+  where every entry was really run and the suite was green,
+  yet an interactive backticked-reference regression shipped
+  because tests encoded the new expectation, and a timed-out
+  typecheck shard carried as residual hid a fixture type error.
 - Hard gate entry matrix (`entry_matrix` check): the proof
   declaration enumerates every entry point reaching the change
   (`[[proof.entry]]` name/expect/method/evidence); presets may

@@ -349,6 +349,20 @@ evidence = "record:live5"   # fresh record at this head, or file path
 # but a residual anchor is NOT a test and FAILs entry_matrix;
 # only a [[waiver]] on entry_matrix (reason + expiry) passes it.
 
+[[proof.baseline]]          # same input, old version vs branch,
+entry = "interactive"       # per entry in the matrix above
+input = "Run the `$example-only` skill."
+baseline = "expands, SKILL.md path in request"
+branch = "expands, SKILL.md path in request"
+verdict = "unchanged"       # or "intended-change" + reason = "..."
+evidence = "record:baseline-interactive"  # real run, not unit
+
+[[proof.typecheck]]         # shard(s) covering touched files
+shard = "services-cron"
+result = "pass"             # timeout/residual/skipped FAIL
+covers = ["src/cron/**"]    # optional; then every changed code
+evidence = "record:tsgo-cron"  # file must match a covers glob
+
 [[proof.scenario]]
 id = "inline-literal"
 expect = "ok, literal reaches model"
@@ -407,6 +421,31 @@ Checks, all FAIL unless noted:
   itself is signed by the author. An entry the PR body never
   mentions WARNs (documented promise and entry table should cover
   the same entries; `body_keywords` overrides the words matched).
+- `baseline_diff`: same-input old-vs-branch diff per entry
+  (`[[proof.baseline]]` entry/input/baseline/branch/verdict/
+  evidence), aligned both ways with the entry matrix -- a
+  baseline row outside the matrix, or a matrix entry with no
+  baseline row, FAILs. Presets may require the dimension
+  (`baseline_required`, openclaw does). Behaviour that changed
+  with verdict missing or `unchanged` FAILs: tests written
+  against the new expectation vouch for their own assumption
+  and cannot catch an old-behaviour regression (interactive
+  backticked `$skill` expanded on the base, went literal on
+  the branch, suite green). `intended-change` needs a reason
+  the reviewer can judge; unit-test record evidence FAILs.
+  Which inputs matter is change-specific and signed by the
+  author; completeness and consistency are checked. A body
+  that never mentions the baseline diff WARNs.
+- `typecheck_shards`: the typecheck shard(s) covering touched
+  files, run to completion (`[[proof.typecheck]]` shard/
+  result/evidence, optional `covers` globs; when covers are
+  declared every changed code file must match one). Presets
+  may require it (`typecheck_required`, openclaw does).
+  `result` other than `pass` FAILs -- a shard that timed out
+  and was carried as a residual for CI is not a typecheck,
+  and the fixture type error inside it reaches review. Split
+  the shard and run it; the only way past a shard that truly
+  cannot run is a reasoned, expiring waiver (WARN, on record).
 - `residual_anchor`: every declared residual appears in the PR
   body via `<!-- pawlish:residual <id> -->` or all its keywords.
   Residuals without a body FAIL.

@@ -67,7 +67,14 @@ decisions stay with the human unless they explicitly asked you to.
    enumerate every entry point reaching the change in
    `[[proof.entry]]` and really run each one (built/real
    environment; unit-test evidence and residual anchors do not
-   count as tested), waive only with a written reason and expiry,
+   count as tested), diff every entry against main / the old
+   version on the same inputs in `[[proof.baseline]]` (changed
+   behaviour needs an `intended-change` verdict with a reason;
+   new-expectation tests cannot catch old-behaviour
+   regressions), run the typecheck shard(s) covering touched
+   files to pass in `[[proof.typecheck]]` (a timeout carried
+   as residual FAILs; split the shard), waive only with a
+   written reason and expiry,
    and report the
    residual/waiver summary to the human. `mock_shape` is shadow
    WARN only.

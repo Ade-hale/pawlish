@@ -104,8 +104,9 @@ pawlish triage-ci --failure ":grpc-xds:test FooTest FAILED"
 pawlish check --ci-failures-file failures.txt   # same, as a check
 
 # Hard gate: structured declarations bound to head (proof spec,
-# entry matrix -- every entry really run, residual anchors in
-# body, patch coverage, exact review trigger)
+# entry matrix -- every entry really run, baseline diff vs old
+# version per entry, typecheck shards run to pass, residual
+# anchors in body, patch coverage, exact review trigger)
 pawlish check --preset openclaw --gate \
                --body-file pr-body.md --comment-file comment.md
 ```

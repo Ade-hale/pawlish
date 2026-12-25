@@ -38,6 +38,8 @@ z. Compatibility: maintainer picks the bare-token contract.
 ## Evidence
 Built package, natural-timer trigger, real v2026.12.19 state.
 Entries proven: cron timer, condition, event source, stream.
+Baseline diff vs v2026.12.19 per entry: no unexplained change.
+Typecheck shard services-cron passed.
 Residual: mock model endpoint only.
 <!-- pawlish:residual mock-endpoint -->
 """
@@ -82,6 +84,40 @@ evidence = "record:live4"
 name = "stream"
 expect = "saved reference expands, stream batch literal"
 method = "built-gateway-stream-batch"
+evidence = "record:live4"
+[[proof.baseline]]
+entry = "cron-timer"
+input = "saved Run $example-only on natural timer"
+baseline = "literal, no SKILL.md path (the bug)"
+branch = "expands with SKILL.md path"
+verdict = "intended-change"
+reason = "the fix itself: detached jobs resolve explicit references"
+evidence = "record:live4"
+[[proof.baseline]]
+entry = "condition"
+input = "trigger text contains $hidden-skill"
+baseline = "trigger text literal"
+branch = "trigger text literal"
+verdict = "unchanged"
+evidence = "record:live4"
+[[proof.baseline]]
+entry = "event-source"
+input = "event payload contains $hidden-skill"
+baseline = "event data literal"
+branch = "event data literal"
+verdict = "unchanged"
+evidence = "record:live4"
+[[proof.baseline]]
+entry = "stream"
+input = "stream batch contains $hidden-skill"
+baseline = "stream batch literal"
+branch = "stream batch literal"
+verdict = "unchanged"
+evidence = "record:live4"
+[[proof.typecheck]]
+shard = "services-cron"
+result = "pass"
+covers = ["src/**"]
 evidence = "record:live4"
 [review_reread]
 head = "{head}"
@@ -169,6 +205,7 @@ class TestGatePass(GateCase):
         self.write_gate(GATE_OK)
         _, data = self.gate_check()
         for name in ("gate", "proof_spec", "entry_matrix",
+                     "baseline_diff", "typecheck_shards",
                      "residual_anchor", "review_trigger",
                      "review_reread", "compat_decision"):
             status, detail = self.status(data, name)
@@ -178,6 +215,11 @@ class TestGatePass(GateCase):
                          ["cron-timer", "condition", "event-source",
                           "stream"])
         self.assertEqual(data["gate"]["waivers"], [])
+        self.assertEqual(
+            [b["entry"] for b in data["gate"]["baseline"]],
+            ["cron-timer", "condition", "event-source", "stream"])
+        self.assertEqual(data["gate"]["typecheck"],
+                         ["services-cron"])
 
     def test_generic_without_gate_stays_silent(self):
         _, data = self.check()
@@ -602,6 +644,185 @@ evidence = "record:live4"
                          "SKIP")
 
 
+class TestBaselineDiff(GateCase):
+    """#229990 P1 replay (2026-12-25): every entry really run,
+    suite green, yet interactive `Run the `$example-only` skill.`
+    expanded on the base and went literal on the branch -- the
+    tests encoded the new expectation. Baseline diff is the
+    oracle: same input, old behaviour vs branch, per entry."""
+
+    def _with_interactive(self, verdict_line, reason_line=""):
+        gate = GATE_OK.replace(
+            'required_entries = ["cron-timer", "condition", '
+            '"event-source", "stream"]',
+            'required_entries = ["cron-timer", "condition", '
+            '"event-source", "stream", "interactive"]')
+        gate = gate.replace("[review_reread]", """
+[[proof.entry]]
+name = "interactive"
+expect = "explicit reference expands in agent turn"
+method = "built-gateway-agent-turn"
+evidence = "record:live4"
+[[proof.baseline]]
+entry = "interactive"
+input = "Run the `$example-only` skill."
+baseline = "expands, SKILL.md path in request"
+branch = "literal, no SKILL.md path"
+%sevidence = "record:live4"
+[review_reread]""" % (verdict_line + reason_line), 1)
+        return gate
+
+    def test_interactive_backtick_regression_fails(self):
+        self.write_record()
+        # Verdict claims unchanged while behaviour changed.
+        self.write_gate(self._with_interactive(
+            'verdict = "unchanged"\n'))
+        _, data = self.gate_check()
+        status, detail = self.status(data, "baseline_diff")
+        self.assertEqual(status, "FAIL")
+        self.assertIn("unexplained", detail)
+        self.assertIn("interactive", detail)
+        # Verdict missing entirely also FAILs.
+        self.write_gate(self._with_interactive(""))
+        _, data = self.gate_check()
+        status, detail = self.status(data, "baseline_diff")
+        self.assertEqual(status, "FAIL")
+        self.assertIn("verdict missing", detail)
+
+    def test_intended_change_needs_reason_then_passes(self):
+        self.write_record()
+        self.write_gate(self._with_interactive(
+            'verdict = "intended-change"\n'))
+        _, data = self.gate_check()
+        status, detail = self.status(data, "baseline_diff")
+        self.assertEqual(status, "FAIL")
+        self.assertIn("needs a reason", detail)
+        self.write_gate(self._with_interactive(
+            'verdict = "intended-change"\n',
+            'reason = "maintainer chose code-span literal '
+            'everywhere, documented in body"\n'))
+        _, data = self.gate_check()
+        self.assertEqual(self.status(data, "baseline_diff")[0],
+                         "PASS")
+
+    def test_missing_rows_and_misaligned_entries_fail(self):
+        self.write_record()
+        gate = GATE_OK.split("[[proof.baseline]]")[0] + \
+            "[[proof.typecheck]]" + \
+            GATE_OK.split("[[proof.typecheck]]", 1)[1]
+        self.write_gate(gate)
+        _, data = self.gate_check()
+        status, detail = self.status(data, "baseline_diff")
+        self.assertEqual(status, "FAIL")
+        self.assertIn("no [[proof.baseline]]", detail)
+        # Entry in matrix with no baseline row.
+        gate = GATE_OK.replace('entry = "stream"',
+                               'entry = "condition"')
+        self.write_gate(gate)
+        _, data = self.gate_check()
+        status, detail = self.status(data, "baseline_diff")
+        self.assertEqual(status, "FAIL")
+        self.assertIn("entry 'stream' has no baseline row",
+                      detail)
+        # Baseline row naming an entry outside the matrix.
+        gate = GATE_OK.replace('entry = "stream"',
+                               'entry = "webhook"')
+        self.write_gate(gate)
+        _, data = self.gate_check()
+        status, detail = self.status(data, "baseline_diff")
+        self.assertEqual(status, "FAIL")
+        self.assertIn("not in the entry matrix", detail)
+
+    def test_unit_record_evidence_fails(self):
+        rec = {"command": "pnpm vitest run chat-commands",
+               "label": "unit1", "kind": "test", "not_tested": None,
+               "exit_code": 0, "duration_s": 1.0, "head": self.head,
+               "recorded_at": "2026-12-25T00:00:00+00:00",
+               "output_tail": "ok"}
+        self.write_record()
+        with open(os.path.join(self.repo, ".pawlish/records.jsonl"),
+                  "a", encoding="utf-8") as fh:
+            fh.write(json.dumps(rec) + "\n")
+        gate = GATE_OK.replace(
+            'entry = "condition"', 'entry = "condition"').replace(
+            'verdict = "unchanged"\nevidence = "record:live4"',
+            'verdict = "unchanged"\nevidence = "record:unit1"', 1)
+        self.write_gate(gate)
+        _, data = self.gate_check()
+        status, detail = self.status(data, "baseline_diff")
+        self.assertEqual(status, "FAIL")
+        self.assertIn("unit-test run", detail)
+
+    def test_waiver_warns_and_memos_skips(self):
+        self.write_record()
+        gate = GATE_OK.split("[[proof.baseline]]")[0] + \
+            "[[proof.typecheck]]" + \
+            GATE_OK.split("[[proof.typecheck]]", 1)[1]
+        gate += ('\n[[waiver]]\ncheck = "baseline_diff"\n'
+                 'reason = "old version cannot run on this host; '
+                 'baseline captured in CI job 123 instead"\n'
+                 'expires = "2999-01-01"\n')
+        self.write_gate(gate)
+        _, data = self.gate_check()
+        status, detail = self.status(data, "baseline_diff")
+        self.assertEqual(status, "WARN")
+        self.assertIn("waived until 2999-01-01", detail)
+        # Preset without the switch stays silent.
+        self.write_gate('head = "{head}"\n')
+        body = self.write_tmp("mbody4.md", "Fixes emphasis.\n")
+        _, data = self.check("--preset", "memos", "--gate",
+                             "--body-file", body)
+        self.assertEqual(self.status(data, "baseline_diff")[0],
+                         "SKIP")
+        self.assertEqual(self.status(data, "typecheck_shards")[0],
+                         "SKIP")
+
+
+class TestTypecheckShards(GateCase):
+    """#229990 shard lesson: services-cron tsgo timed out, was
+    carried as residual, fixture type error reached review."""
+
+    def test_timeout_or_residual_result_fails(self):
+        self.write_record()
+        for result in ("timeout", "residual", "skipped", "fail"):
+            gate = GATE_OK.replace('result = "pass"',
+                                   'result = "%s"' % result)
+            self.write_gate(gate)
+            _, data = self.gate_check()
+            status, detail = self.status(data, "typecheck_shards")
+            self.assertEqual(status, "FAIL", result)
+            self.assertIn("is not \"pass\"", detail)
+
+    def test_missing_rows_fail_waiver_warns(self):
+        self.write_record()
+        gate = GATE_OK.split("[[proof.typecheck]]")[0] + \
+            "[review_reread]" + GATE_OK.split("[review_reread]", 1)[1]
+        self.write_gate(gate)
+        _, data = self.gate_check()
+        status, detail = self.status(data, "typecheck_shards")
+        self.assertEqual(status, "FAIL")
+        self.assertIn("no [[proof.typecheck]]", detail)
+        gate += ('\n[[waiver]]\ncheck = "typecheck_shards"\n'
+                 'reason = "shard needs the full monorepo graph '
+                 'this host cannot build; CI shard job linked"\n'
+                 'expires = "2999-01-01"\n')
+        self.write_gate(gate)
+        _, data = self.gate_check()
+        status, detail = self.status(data, "typecheck_shards")
+        self.assertEqual(status, "WARN")
+        self.assertIn("waived until 2999-01-01", detail)
+
+    def test_covers_must_cover_changed_code(self):
+        self.write_record()
+        gate = GATE_OK.replace('covers = ["src/**"]',
+                               'covers = ["docs/**"]')
+        self.write_gate(gate)
+        _, data = self.gate_check()
+        status, detail = self.status(data, "typecheck_shards")
+        self.assertEqual(status, "FAIL")
+        self.assertIn("src/fix.ts", detail)
+
+
 class TestPresetBoundary(unittest.TestCase):
     def test_gate_spec_only_in_first_hand_presets(self):
         self.assertEqual(
@@ -614,6 +835,10 @@ class TestPresetBoundary(unittest.TestCase):
         oc_gate = load_preset("openclaw").section("gate")
         self.assertTrue(oc_gate["entries_required"])
         self.assertNotIn("proof_required_entries", oc_gate)
+        # Baseline diff + typecheck shards required for openclaw
+        # (2026-12-25 #229990 P1 / shard-timeout lessons).
+        self.assertTrue(oc_gate["baseline_required"])
+        self.assertTrue(oc_gate["typecheck_required"])
         # One repo's spec never becomes generic policy.
         self.assertEqual(load_preset("generic").section("gate"), {})
 
@@ -628,6 +853,12 @@ class TestPresetBoundary(unittest.TestCase):
         with self.assertRaises(ValueError):
             Preset({"name": "x", "gate": {
                 "entries_required": "yes"}}, "test")
+        with self.assertRaises(ValueError):
+            Preset({"name": "x", "gate": {
+                "baseline_required": "yes"}}, "test")
+        with self.assertRaises(ValueError):
+            Preset({"name": "x", "gate": {
+                "typecheck_required": 1}}, "test")
 
 
 if __name__ == "__main__":

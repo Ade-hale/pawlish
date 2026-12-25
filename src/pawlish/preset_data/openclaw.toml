@@ -67,6 +67,15 @@ saved_data_compat_decision = true
 mode = "opt-in"
 proof_required = true
 entries_required = true
+# Baseline diff + typecheck shards (2026-12-25, #229990 P1):
+# every entry really run still shipped an interactive
+# backticked-$skill regression, because tests encoded the new
+# expectation; and the services-cron tsgo shard timed out,
+# was carried as residual, and hid a fixture type error.
+# Require same-input old-vs-branch diff per entry, and the
+# shard(s) covering touched files run to pass.
+baseline_required = true
+typecheck_required = true
 proof_package = "built"
 proof_trigger = "natural-timer"
 proof_state_source_forbidden = ["hand-constructed", "fresh-store", "fresh store"]

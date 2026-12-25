@@ -4,7 +4,12 @@ bound to the current head, checked deterministically.
 Design contract (docs/manual.md "Hard gate"):
 - Machine-verifiable declarations FAIL: proof spec vs preset spec,
   entry-matrix completeness (every entry point reaching the change
-  proven or carried as an anchored residual),
+  proven or carried as an anchored residual), baseline diff
+  (same input on main/old version vs branch, per entry; an
+  unexplained behaviour change is a regression however green the
+  new-expectation tests are), typecheck shards covering touched
+  files actually run to completion (a timeout carried as residual
+  is not a pass),
   residual anchors present in the PR body, exact review-trigger in a
   comment draft, dependency-patch coverage lost while narrowing,
   declaration completeness for edited-review re-read and saved-data
@@ -22,6 +27,7 @@ Design contract (docs/manual.md "Hard gate"):
   unchanged; the pre-push workflow passes --gate.
 """
 import datetime
+import fnmatch
 import os
 import re
 
@@ -30,7 +36,8 @@ from .gitutil import GitError, git_out, head_sha
 from .presets import parse_toml
 from .proof import load_records
 
-WAIVABLE = ("proof_spec", "entry_matrix", "residual_anchor",
+WAIVABLE = ("proof_spec", "entry_matrix", "baseline_diff",
+            "typecheck_shards", "residual_anchor",
             "review_trigger", "patch_narrowing", "mock_shape",
             "review_reread", "compat_decision")
 MIN_WAIVER_REASON = 20
@@ -515,6 +522,293 @@ def _check_entry_matrix(repo, head, preset, data, body, residuals):
                  "this head")
 
 
+BASELINE_VERDICTS = ("unchanged", "intended-change")
+
+
+def _norm_behaviour(value):
+    return re.sub(r"\s+", " ", str(value or "").strip().lower())
+
+
+def _record_problem(repo, label, check_head, head):
+    """Proof-record evidence: exists, exit 0, not a unit-test run.
+    Baseline records legitimately carry the old version's head, so
+    head freshness is only enforced when check_head is set."""
+    for rec in load_records(repo):
+        if rec.get("label") == label:
+            if rec.get("exit_code") != 0:
+                return "record %r exit_code=%s" % (
+                    label, rec.get("exit_code"))
+            command = str(rec.get("command") or "")
+            if _UNIT_COMMAND_RE.search(command):
+                return ("evidence record %r is a unit-test run "
+                        "(%r) -- baseline/typecheck evidence must "
+                        "come from really running the entry / "
+                        "shard, not from a unit suite"
+                        % (label, command))
+            if check_head and not _head_matches(rec.get("head"),
+                                                head) and \
+                    rec.get("head") != head:
+                return ("record %r is stale (recorded at %s, "
+                        "head is %s)" % (label,
+                                         str(rec.get("head"))[:12],
+                                         (head or "?")[:12]))
+            return None
+    return "no proof record labelled %r" % label
+
+
+def _declared_evidence_problem(repo, head, evidence, check_head):
+    evidence = str(evidence or "").strip()
+    if not evidence:
+        return "missing evidence"
+    if evidence.startswith("record:"):
+        return _record_problem(repo, evidence[len("record:"):].strip(),
+                               check_head, head)
+    path = evidence if os.path.isabs(evidence) else os.path.join(
+        repo, evidence)
+    if not os.path.isfile(path):
+        return "evidence file not found: %s" % evidence
+    return None
+
+
+def _check_baseline_diff(repo, head, preset, data, body):
+    """Baseline (oracle) diff per entry.
+
+    Lesson (#229990, 2026-12-25): every entry was really run and
+    the suite was green, yet P1 shipped -- interactive prompts
+    with a backticked `$skill` reference expanded on the base and
+    went literal on the branch, because the tests encoded the
+    new expectation and vouched for their own assumption. Testing
+    "new behaviour matches what we intended" never catches
+    "old behaviour changed". So each entry needs same-input rows:
+    what main / the old version actually did (baseline), what the
+    branch does, and a verdict. baseline != branch with verdict
+    missing or "unchanged" FAILs; "intended-change" needs a
+    reason a reviewer can judge. Rows must align both ways with
+    the entry matrix: a baseline row for an undeclared entry, or
+    a declared entry with no baseline row, FAILs. Evidence must
+    be a real run record / file, never a unit-test record.
+    Which inputs matter is change-specific and signed by the
+    author; completeness and internal consistency are checked."""
+    cfg = preset.section("gate")
+    proof = (data or {}).get("proof")
+    proof = proof if isinstance(proof, dict) else {}
+    rows = proof.get("baseline")
+    if not cfg.get("baseline_required") and not rows:
+        return Check("baseline_diff", "SKIP",
+                     "preset does not require a baseline diff and "
+                     "none declared")
+    if not isinstance(rows, list) or not rows:
+        return Check(
+            "baseline_diff", "FAIL",
+            "no [[proof.baseline]] rows declared -- run the same "
+            "inputs on main / the old version and on the branch, "
+            "per entry, and diff; tests written against the new "
+            "expectation vouch for their own assumption and "
+            "cannot catch an old-behaviour regression",
+            "add [[proof.baseline]] rows (entry/input/baseline/"
+            "branch/verdict/evidence) to .pawlish/gate.toml, or "
+            "waive baseline_diff with reason + expiry")
+    entries = proof.get("entry")
+    entry_keys = {}
+    if isinstance(entries, list):
+        for entry in entries:
+            if isinstance(entry, dict):
+                name = str(entry.get("name") or
+                           entry.get("id") or "").strip()
+                if name:
+                    entry_keys[_norm_entry(name)] = name
+    problems, seen, covered = [], set(), set()
+    intended = 0
+    for i, row in enumerate(rows):
+        if not isinstance(row, dict):
+            problems.append("proof.baseline[%d] must be a table" % i)
+            continue
+        entry = str(row.get("entry") or "").strip()
+        label = entry or "baseline[%d]" % i
+        for field in ("entry", "input", "baseline", "branch",
+                      "verdict"):
+            if not str(row.get(field) or "").strip():
+                problems.append("baseline %s: %s missing"
+                                % (label, field))
+        if entry:
+            key = _norm_entry(entry)
+            covered.add(key)
+            if entry_keys and key not in entry_keys:
+                problems.append(
+                    "baseline entry %r is not in the entry matrix "
+                    "(%s) -- baseline rows and [[proof.entry]] "
+                    "must name the same entries"
+                    % (entry, ", ".join(sorted(entry_keys.values()))))
+            dup = (key, _norm_behaviour(row.get("input")))
+            if dup in seen:
+                problems.append("duplicate baseline row for entry "
+                                "%s input %r"
+                                % (entry, row.get("input")))
+            seen.add(dup)
+        verdict = str(row.get("verdict") or "").strip().lower()
+        baseline = _norm_behaviour(row.get("baseline"))
+        branch = _norm_behaviour(row.get("branch"))
+        if verdict and verdict not in BASELINE_VERDICTS:
+            problems.append("baseline %s: verdict %r must be one "
+                            "of %s" % (label, verdict,
+                                       "/".join(BASELINE_VERDICTS)))
+        elif baseline and branch and baseline != branch:
+            if verdict == "unchanged":
+                problems.append(
+                    "baseline %s: behaviour changed (%r -> %r) "
+                    "but verdict is 'unchanged' -- an unexplained "
+                    "diff against the old version is a "
+                    "regression; fix it, or declare "
+                    "verdict = \"intended-change\" with a reason "
+                    "the reviewer can judge"
+                    % (label, row.get("baseline"),
+                       row.get("branch")))
+            elif verdict == "intended-change":
+                intended += 1
+                reason = str(row.get("reason") or "").strip()
+                if len(reason) < 10:
+                    problems.append(
+                        "baseline %s: intended-change needs a "
+                        "reason of at least 10 characters (why "
+                        "the old behaviour should change)"
+                        % label)
+        elif baseline and branch and baseline == branch and \
+                verdict == "intended-change":
+            problems.append(
+                "baseline %s: verdict is 'intended-change' but "
+                "baseline and branch behaviour are identical "
+                "(%r) -- declare 'unchanged', or record the "
+                "behaviour that actually differs"
+                % (label, row.get("baseline")))
+        err = _declared_evidence_problem(
+            repo, head, row.get("evidence"), check_head=False)
+        if err:
+            problems.append("baseline %s: %s" % (label, err))
+    if cfg.get("baseline_required") and not entry_keys:
+        problems.append(
+            "baseline diff declared but no [[proof.entry]] "
+            "matrix to align it with -- enumerate the entries "
+            "first, then diff each against the baseline")
+    for key, name in sorted(entry_keys.items()):
+        if key not in covered:
+            problems.append(
+                "entry %r has no baseline row -- every entry in "
+                "the matrix needs a same-input old-vs-branch "
+                "diff, not only a new-expectation run" % name)
+    if problems:
+        return Check("baseline_diff", "FAIL", "; ".join(problems),
+                     "complete the [[proof.baseline]] diff: every "
+                     "entry, same input on old version and "
+                     "branch, verdict per row, intended changes "
+                     "reasoned; or waive baseline_diff with a "
+                     "reason and expiry")
+    detail = ("baseline diff complete: %d row(s) across %d "
+              "entr%s, %d intended change(s) reasoned, no "
+              "unexplained diff" % (len(rows), len(covered),
+                                    "y" if len(covered) == 1
+                                    else "ies", intended))
+    if body is not None and "baseline" not in body.lower():
+        return Check("baseline_diff", "WARN",
+                     detail + "; PR body never mentions the "
+                     "baseline diff -- declaration and body "
+                     "should tell the same story")
+    return Check("baseline_diff", "PASS", detail)
+
+
+def _check_typecheck_shards(repo, head, preset, data, changed):
+    """Typecheck shards covering touched files must run to pass.
+
+    Lesson (#229990, 2026-12-25): the services-cron tsgo shard
+    timed out locally, was carried as a residual ("CI covers
+    it"), and the fixture type error inside that shard shipped
+    to review. A residual is not a typecheck. Each declared
+    shard needs result = "pass" with evidence at this head;
+    timeout / residual / skipped / fail FAILs. The only way
+    past a shard that truly cannot run is a reasoned, expiring
+    waiver on typecheck_shards. Optional covers = [globs]
+    makes the touched-file mapping checkable: when any row
+    declares covers, every changed code file must match one."""
+    cfg = preset.section("gate")
+    proof = (data or {}).get("proof")
+    proof = proof if isinstance(proof, dict) else {}
+    rows = proof.get("typecheck")
+    if not cfg.get("typecheck_required") and not rows:
+        return Check("typecheck_shards", "SKIP",
+                     "preset does not require typecheck shard "
+                     "declarations and none declared")
+    if not isinstance(rows, list) or not rows:
+        return Check(
+            "typecheck_shards", "FAIL",
+            "no [[proof.typecheck]] rows declared -- the "
+            "typecheck shard(s) covering the touched files must "
+            "be run to completion (split the shard if it times "
+            "out); carrying an unrun shard as a residual for CI "
+            "is how fixture type errors reach review",
+            "add [[proof.typecheck]] rows (shard/result/"
+            "evidence, optional covers) to .pawlish/gate.toml, "
+            "or waive typecheck_shards with reason + expiry")
+    problems, seen, cover_globs = [], set(), []
+    for i, row in enumerate(rows):
+        if not isinstance(row, dict):
+            problems.append("proof.typecheck[%d] must be a table"
+                            % i)
+            continue
+        shard = str(row.get("shard") or "").strip()
+        label = shard or "typecheck[%d]" % i
+        if not shard:
+            problems.append("proof.typecheck[%d] needs a shard "
+                            "name" % i)
+        elif _norm_entry(shard) in seen:
+            problems.append("duplicate typecheck shard %r" % shard)
+        seen.add(_norm_entry(shard))
+        result = str(row.get("result") or "").strip().lower()
+        if not result:
+            problems.append("typecheck %s: result missing" % label)
+        elif result != "pass":
+            problems.append(
+                "typecheck %s: result %r is not \"pass\" -- an "
+                "unfinished shard (timeout/residual/skipped/"
+                "fail) does not count; split it and run it to "
+                "completion, or waive typecheck_shards with a "
+                ">=%d-char reason and expiry"
+                % (label, result, MIN_WAIVER_REASON))
+        err = _declared_evidence_problem(
+            repo, head, row.get("evidence"), check_head=True)
+        if err:
+            problems.append("typecheck %s: %s" % (label, err))
+        covers = row.get("covers") or []
+        if covers:
+            if not isinstance(covers, list) or not all(
+                    isinstance(c, str) and c.strip()
+                    for c in covers):
+                problems.append("typecheck %s: covers must be a "
+                                "list of path globs" % label)
+            else:
+                cover_globs.extend(c.strip() for c in covers)
+    if cover_globs and changed:
+        code_ext = (".ts", ".tsx", ".js", ".jsx", ".mts", ".cts",
+                    ".py", ".go", ".java")
+        uncovered = [p for p in sorted(changed)
+                     if p.endswith(code_ext) and not any(
+                         fnmatch.fnmatch(p, g)
+                         for g in cover_globs)]
+        if uncovered:
+            problems.append(
+                "changed code file(s) not covered by any "
+                "declared typecheck shard covers glob: %s -- "
+                "the shard covering touched files is the one "
+                "that must pass" % ", ".join(uncovered))
+    if problems:
+        return Check("typecheck_shards", "FAIL",
+                     "; ".join(problems),
+                     "run every shard covering touched files to "
+                     "pass with evidence at this head, or waive "
+                     "typecheck_shards with a reason and expiry")
+    return Check("typecheck_shards", "PASS",
+                 "typecheck shard(s) passed with evidence at "
+                 "this head: %s" % ", ".join(sorted(seen)))
+
+
 def _check_residual_anchor(residuals, body):
     if not residuals:
         return Check("residual_anchor", "PASS",
@@ -841,6 +1135,9 @@ def run_gate_checks(repo, branch, merge_base, changed, preset, body,
         _check_proof_spec(repo, head, preset, data, body, residuals),
         _check_entry_matrix(repo, head, preset, data, body,
                             residuals),
+        _check_baseline_diff(repo, head, preset, data, body),
+        _check_typecheck_shards(repo, head, preset, data,
+                                changed),
         _check_residual_anchor(residuals, body),
         _check_review_trigger(preset, comment),
         _check_patch_narrowing(repo, merge_base, branch, changed,
@@ -865,6 +1162,10 @@ def run_gate_checks(repo, branch, merge_base, changed, preset, body,
             check.fix = None
     proof = (data or {}).get("proof")
     entries = proof.get("entry") if isinstance(proof, dict) else None
+    baselines = proof.get("baseline") \
+        if isinstance(proof, dict) else None
+    typechecks = proof.get("typecheck") \
+        if isinstance(proof, dict) else None
     summary = {
         "gate_file": path,
         "head": head,
@@ -872,6 +1173,13 @@ def run_gate_checks(repo, branch, merge_base, changed, preset, body,
                     for e in entries or []
                     if isinstance(e, dict)
                     and (e.get("name") or e.get("id"))],
+        "baseline": [
+            {"entry": str(r.get("entry")),
+             "verdict": str(r.get("verdict"))}
+            for r in baselines or [] if isinstance(r, dict)],
+        "typecheck": [str(r.get("shard"))
+                      for r in typechecks or []
+                      if isinstance(r, dict) and r.get("shard")],
         "residuals": [r["id"] for r in residuals],
         "waivers": [{"check": k, "reason": v["reason"],
                      "expires": v["expires"]}

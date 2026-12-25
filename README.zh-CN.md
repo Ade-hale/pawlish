@@ -82,7 +82,7 @@ pawlish proof                              # 生成可粘贴的 Markdown 证明
 pawlish triage-ci --failure ":grpc-xds:test FooTest FAILED"  # CI 红是上游 flaky 还是改动相关
 pawlish check --ci-failures-file failures.txt                # 同上，作为 check
 pawlish check --preset openclaw --gate --body-file pr-body.md \
-               --comment-file comment.md  # 硬关卡：声明绑定 head，证明对表/入口矩阵逐个真跑/残余锚点/patch 覆盖
+               --comment-file comment.md  # 硬关卡：声明绑定 head，证明对表/入口逐个真跑/基线对照/类型 shard 跑完/残余锚点/patch 覆盖
 ```
 
 输出：终端（默认）、`--json`、`--markdown`、`--sarif`、`--annotations`。

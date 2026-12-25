@@ -172,7 +172,8 @@ SECTION_KEYS = {
              "proof_trigger", "proof_endpoint",
              "proof_state_source_forbidden",
              "proof_required_scenarios", "entries_required",
-             "proof_required_entries", "severity"},
+             "proof_required_entries", "baseline_required",
+             "typecheck_required", "severity"},
 }
 
 
@@ -476,6 +477,8 @@ class Preset:
             ("process", "first_contributor_ci_approval"),
 
             ("gate", "proof_required"), ("gate", "entries_required"),
+            ("gate", "baseline_required"),
+            ("gate", "typecheck_required"),
             ("ai", "autonomous_forbidden"),
             ("ai", "first_time_agent_forbidden"),
         }

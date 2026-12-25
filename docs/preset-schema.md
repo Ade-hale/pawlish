@@ -250,6 +250,16 @@ entries_required = true          # [[proof.entry]] matrix mandatory:
                                  # integration method class); unit
                                  # evidence and residual anchors do
                                  # not count, waiver only
+baseline_required = true         # [[proof.baseline]] same-input
+                                 # old-vs-branch diff per entry;
+                                 # changed behaviour without an
+                                 # intended-change verdict + reason
+                                 # FAILs (new-expectation tests
+                                 # vouch for their own assumption)
+typecheck_required = true        # [[proof.typecheck]] shard(s)
+                                 # covering touched files run to
+                                 # pass; timeout/residual FAILs,
+                                 # waiver only
 proof_required_entries = []      # entry-name vocabulary every gate
                                  # must declare (change-specific
                                  # names belong in the gate file's
