@@ -3,6 +3,8 @@ bound to the current head, checked deterministically.
 
 Design contract (docs/manual.md "Hard gate"):
 - Machine-verifiable declarations FAIL: proof spec vs preset spec,
+  entry-matrix completeness (every entry point reaching the change
+  proven or carried as an anchored residual),
   residual anchors present in the PR body, exact review-trigger in a
   comment draft, dependency-patch coverage lost while narrowing,
   declaration completeness for edited-review re-read and saved-data
@@ -28,9 +30,9 @@ from .gitutil import GitError, git_out, head_sha
 from .presets import parse_toml
 from .proof import load_records
 
-WAIVABLE = ("proof_spec", "residual_anchor", "review_trigger",
-            "patch_narrowing", "mock_shape", "review_reread",
-            "compat_decision")
+WAIVABLE = ("proof_spec", "entry_matrix", "residual_anchor",
+            "review_trigger", "patch_narrowing", "mock_shape",
+            "review_reread", "compat_decision")
 MIN_WAIVER_REASON = 20
 
 # Unicode script / class names whose loss from a dependency patch is
@@ -324,6 +326,193 @@ def _check_proof_spec(repo, head, preset, data, body, residuals):
         detail += "; " + "; ".join(notes)
         return Check("proof_spec", "WARN", detail)
     return Check("proof_spec", "PASS", detail)
+
+
+def _norm_entry(name):
+    return re.sub(r"[-_]+", " ", str(name or "").strip().lower())
+
+
+# Real-run method classes for entry evidence. The class is the
+# first token of method ("built-gateway-natural-timer"); anything
+# else (unit, vitest, mock, source, simulated...) is not a real
+# run of that entry, however green.
+REAL_RUN_METHODS = ("built", "live", "real", "e2e", "integration")
+_UNIT_COMMAND_RE = re.compile(
+    r"\b(vitest|jest|pytest|unittest|mocha|ava|tap)\b"
+    r"|\b(pnpm|npm|yarn|bun)\s+(run\s+)?test\b"
+    r"|\b(go|cargo|mvn|gradle|make)\s+test\b")
+
+
+def _entry_evidence_problem(repo, head, name, entry):
+    """Evidence must exist, be fresh, and not be a unit-test run
+    dressed as a real entry run."""
+    err = _evidence_ok(repo, head, entry.get("evidence"))
+    if err:
+        return "proof entry %s: %s" % (name, err)
+    evidence = str(entry.get("evidence") or "").strip()
+    if evidence.startswith("record:"):
+        label = evidence[len("record:"):].strip()
+        for rec in load_records(repo):
+            if rec.get("label") == label:
+                command = str(rec.get("command") or "")
+                if _UNIT_COMMAND_RE.search(command):
+                    return ("proof entry %s: evidence record %r is "
+                            "a unit-test run (%r) -- every entry "
+                            "must be really run (built/real "
+                            "environment); unit evidence does not "
+                            "count, waive entry_matrix with reason "
+                            "+ expiry if it truly cannot run"
+                            % (name, label, command))
+                break
+    return None
+
+
+def _check_entry_matrix(repo, head, preset, data, body, residuals):
+    """Entry-point completeness of the proof declaration.
+
+    Lesson (#229990, three rounds): the gate verified the declared
+    proof against the spec, but the declaration itself was narrow --
+    built package, then old-version state, then event/stream entry
+    were each added only after review named them. Proving the
+    mechanism is not proving every entry point that reaches it.
+    So [proof] must enumerate entries: name / expect / method /
+    evidence, or a residual id carried openly in the body. A preset
+    may require the dimension (entries_required) and/or name a
+    required-entry vocabulary (proof_required_entries); the author
+    may add reviewer-named entries via proof.required_entries.
+    Which entries exist is change-specific, so no entry names are
+    hardcoded here or in generic -- completeness of the declared
+    matrix is checked, truth of the enumeration is signed.
+    House rule (2026-12-25): every entry must be really run.
+    Entry evidence must be a real-run class (method built-* /
+    live-* / real-* / e2e-* / integration-*); a unit-test record
+    or a residual anchor does not count as tested. The only way
+    past an unrun entry is a reasoned, expiring waiver on
+    entry_matrix -- visible, never silent.
+    Body alignment is WARN-level: an entry the PR body never
+    mentions means declaration and body tell different stories
+    (the payloads.md promise wider than the entry table)."""
+    cfg = preset.section("gate")
+    proof = (data or {}).get("proof")
+    proof = proof if isinstance(proof, dict) else {}
+    entries = proof.get("entry")
+    required = [str(n).strip() for n in
+                list(proof.get("required_entries") or []) +
+                list(cfg.get("proof_required_entries") or [])
+                if str(n).strip()]
+    if not cfg.get("entries_required") and not entries and \
+            not required:
+        return Check("entry_matrix", "SKIP",
+                     "preset does not require an entry matrix and "
+                     "none declared")
+    if not isinstance(entries, list) or not entries:
+        return Check(
+            "entry_matrix", "FAIL",
+            "no [[proof.entry]] entry matrix declared -- enumerate "
+            "every entry point that can reach the changed code "
+            "(name/expect/method/evidence, or residual id); "
+            "proving one entry and letting review name the rest "
+            "one round at a time is the failure this closes",
+            "add [[proof.entry]] rows to .pawlish/gate.toml; "
+            "every entry really run, or waived with reason + "
+            "expiry -- a residual anchor alone does not pass")
+    residual_ids = {r["id"] for r in residuals}
+    problems, notes, seen = [], [], {}
+    for i, entry in enumerate(entries):
+        if not isinstance(entry, dict):
+            problems.append("proof.entry[%d] must be a table" % i)
+            continue
+        name = str(entry.get("name") or entry.get("id") or "").strip()
+        if not name:
+            problems.append("proof.entry[%d] needs a name" % i)
+            continue
+        key = _norm_entry(name)
+        if key in seen:
+            problems.append("duplicate proof entry %r" % name)
+        seen[key] = entry
+        if not str(entry.get("expect") or "").strip():
+            problems.append("proof entry %s: expect missing "
+                            "(expected behaviour at this entry)"
+                            % name)
+        evidence = str(entry.get("evidence") or "").strip()
+        residual = str(entry.get("residual") or "").strip()
+        method = str(entry.get("method") or "").strip()
+        if evidence:
+            if not method:
+                problems.append("proof entry %s: method missing "
+                                "(real-run class first: %s-*)"
+                                % (name, "/".join(REAL_RUN_METHODS)))
+            elif re.split(r"[-_ ]", method.lower())[0] \
+                    not in REAL_RUN_METHODS:
+                problems.append(
+                    "proof entry %s: method %r is not a real-run "
+                    "class (%s-*) -- every entry must be really "
+                    "run in a built/real environment; unit-test "
+                    "or simulated evidence does not count"
+                    % (name, method, "/".join(REAL_RUN_METHODS)))
+            err = _entry_evidence_problem(repo, head, name, entry)
+            if err:
+                problems.append(err)
+        if residual and not evidence:
+            # A residual anchor is honesty, not a test. It does not
+            # pass an entry; only a reasoned expiring waiver does.
+            if residual not in residual_ids:
+                problems.append(
+                    "proof entry %s: residual %r is not a declared "
+                    "[[residual]] id" % (name, residual))
+            problems.append(
+                "proof entry %s: carried only as residual %s -- "
+                "a residual anchor is not a real run and does "
+                "not count as tested; really run this entry, or "
+                "waive entry_matrix with a >=%d-char reason and "
+                "expiry" % (name, residual, MIN_WAIVER_REASON))
+        if not evidence and not residual:
+            problems.append(
+                "proof entry %s: no evidence -- every entry must "
+                "be really run (built/real environment), or "
+                "waived with reason + expiry" % name)
+    for name in required:
+        if _norm_entry(name) not in seen:
+            problems.append(
+                "required proof entry %r missing from the entry "
+                "matrix (preset/reviewer-named entries are the "
+                "spec; add the row, proven or as residual)" % name)
+    if problems:
+        return Check("entry_matrix", "FAIL", "; ".join(problems),
+                     "complete the [[proof.entry]] matrix: every "
+                     "entry really run with evidence at this "
+                     "head, or waive entry_matrix with a reason "
+                     "and expiry")
+    # Body alignment (WARN): declaration and body, same story.
+    if body is None:
+        notes.append("no PR body supplied; entry/body alignment "
+                     "not checked")
+    else:
+        body_norm = _norm_entry(body)
+        unmentioned = []
+        for key, entry in seen.items():
+            keywords = entry.get("body_keywords") or [key]
+            if not any(_norm_entry(k) in body_norm
+                       for k in keywords if str(k).strip()):
+                unmentioned.append(
+                    str(entry.get("name") or entry.get("id")))
+        if unmentioned:
+            notes.append(
+                "PR body never mentions entr%s %s -- documented "
+                "promise and entry table should cover the same "
+                "entries (add body_keywords if the body uses "
+                "other words)"
+                % ("y" if len(unmentioned) == 1 else "ies",
+                   ", ".join(unmentioned)))
+    detail = "entry matrix complete: %d entr%s (%s)" % (
+        len(seen), "y" if len(seen) == 1 else "ies",
+        ", ".join(sorted(seen)))
+    if notes:
+        return Check("entry_matrix", "WARN",
+                     detail + "; " + "; ".join(notes))
+    return Check("entry_matrix", "PASS",
+                 detail + ", each really run with evidence at "
+                 "this head")
 
 
 def _check_residual_anchor(residuals, body):
@@ -650,6 +839,8 @@ def run_gate_checks(repo, branch, merge_base, changed, preset, body,
         _check_gate_file(data, error, head, waivers, waiver_problems,
                          residuals, residual_problems),
         _check_proof_spec(repo, head, preset, data, body, residuals),
+        _check_entry_matrix(repo, head, preset, data, body,
+                            residuals),
         _check_residual_anchor(residuals, body),
         _check_review_trigger(preset, comment),
         _check_patch_narrowing(repo, merge_base, branch, changed,
@@ -672,9 +863,15 @@ def run_gate_checks(repo, branch, merge_base, changed, preset, body,
                 waiver["expires"], waiver["reason"])
             check.status = "WARN"
             check.fix = None
+    proof = (data or {}).get("proof")
+    entries = proof.get("entry") if isinstance(proof, dict) else None
     summary = {
         "gate_file": path,
         "head": head,
+        "entries": [str(e.get("name") or e.get("id"))
+                    for e in entries or []
+                    if isinstance(e, dict)
+                    and (e.get("name") or e.get("id"))],
         "residuals": [r["id"] for r in residuals],
         "waivers": [{"check": k, "reason": v["reason"],
                      "expires": v["expires"]}

@@ -288,8 +288,8 @@ pawlish check --preset openclaw --gate \
 查确切触发词。
 
 声明格式见英文手册同节示例（head、[[residual]]、[proof] +
-[[proof.scenario]]、[review_reread]、[compat_decision]、
-[[waiver]]）。
+[[proof.entry]] 入口矩阵、[[proof.scenario]]、[review_reread]、
+[compat_decision]、[[waiver]]）。
 
 检查项，除注明外都是 FAIL：
 
@@ -302,6 +302,18 @@ pawlish check --preset openclaw --gate \
   齐全，evidence 指向本 head 的新鲜 proof 记录或真实文件。
   规格没满可以作为 id 以 `proof` 开头的 [[residual]] 锚进正文
   公开携带（WARN）；把弱证明说成达标则 FAIL。
+- `entry_matrix`：证明声明必须枚举改动触及代码的每个入口
+  （`[[proof.entry]]` 入口名/预期行为/证明方式/证据）。preset
+  可要求这一维度（`entries_required`，openclaw 已开）和/或定义
+  必备入口词表（`proof_required_entries`）；评审点名的入口写进
+  `proof.required_entries`。缺矩阵、缺必备入口、入口无证据都
+  FAIL。**每个入口都要真正测试过**：method 必须是真跑类
+  （`built-*`、`live-*`、`real-*`、`e2e-*`、`integration-*`），
+  单测记录冒充 built 直接 FAIL，残余锚点不算测过——跑不了的
+  入口只有带理由+过期的 `entry_matrix` 豁免能过（转 WARN，
+  留痕）。入口有哪些随改动而定，generic 不硬编码入口名；机器
+  查矩阵完整性，枚举本身作者签字。正文从不提某个入口则 WARN
+  （文档承诺与入口表须对齐，`body_keywords` 可改匹配词）。
 - `residual_anchor`：每条残余必须出现在 PR 正文里
   （`<!-- pawlish:residual <id> -->` 锚点或 keywords 全命中）。
   有残余没正文 FAIL。

@@ -64,7 +64,11 @@ decisions stay with the human unless they explicitly asked you to.
    <pr-body.md> --comment-file <comment.md> --json`. Declarations
    live in `.pawlish/gate.toml` bound to head (manual "Hard gate");
    fix FAIL, carry spec misses only as body-anchored residuals,
-   waive only with a written reason and expiry, and report the
+   enumerate every entry point reaching the change in
+   `[[proof.entry]]` and really run each one (built/real
+   environment; unit-test evidence and residual anchors do not
+   count as tested), waive only with a written reason and expiry,
+   and report the
    residual/waiver summary to the human. `mock_shape` is shadow
    WARN only.
 

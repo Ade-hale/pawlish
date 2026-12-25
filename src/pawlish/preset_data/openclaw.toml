@@ -58,9 +58,15 @@ saved_data_compat_decision = true
 # #229990 re-review rounds: built package, state written by the old
 # published version, natural timer trigger. Mock endpoint allowed
 # when declared as a residual anchored in the body.
+# Entry matrix (2026-12-25, #229990 rounds 3-5): proof kept missing
+# an entry point review then named (built, old state, event/stream).
+# Require the dimension -- author enumerates entries reaching the
+# change, each proven or residual-anchored. No entry names here:
+# which entries exist is change-specific, not repo policy.
 [gate]
 mode = "opt-in"
 proof_required = true
+entries_required = true
 proof_package = "built"
 proof_trigger = "natural-timer"
 proof_state_source_forbidden = ["hand-constructed", "fresh-store", "fresh store"]

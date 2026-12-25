@@ -337,6 +337,17 @@ state_source = "openclaw@2026.12.19 published"
 trigger = "natural-timer"   # natural-timer | manual
 endpoint = "mock"           # mock | real-model
 required_scenarios = ["inline-literal", "disallowed"]
+required_entries = ["cron-timer", "condition", "event-source", "stream"]
+
+[[proof.entry]]             # every entry point reaching the change
+name = "event-source"
+expect = "saved reference expands, event data stays literal"
+method = "built-gateway-detached-event"  # real-run class first:
+                            # built-* | live-* | real-* | e2e-* | integration-*
+evidence = "record:live5"   # fresh record at this head, or file path
+# An entry that cannot really run: residual = "<residual id>" --
+# but a residual anchor is NOT a test and FAILs entry_matrix;
+# only a [[waiver]] on entry_matrix (reason + expiry) passes it.
 
 [[proof.scenario]]
 id = "inline-literal"
@@ -379,6 +390,23 @@ Checks, all FAIL unless noted:
   be carried openly as a `[[residual]]` whose id starts with
   `proof`, anchored in the body (WARN); presenting a weaker proof
   as meeting spec FAILs.
+- `entry_matrix`: the proof declaration enumerates every entry
+  point that can reach the changed code (`[[proof.entry]]`
+  name/expect/method/evidence). Presets may require the dimension
+  (`entries_required`, openclaw does) and/or name a required-entry
+  vocabulary (`proof_required_entries`); reviewer-named entries go
+  in `proof.required_entries`. Missing matrix, missing required
+  entry, or an entry without evidence FAILs. **Every entry must be
+  really run**: method must be a real-run class (`built-*`,
+  `live-*`, `real-*`, `e2e-*`, `integration-*`), a unit-test record
+  dressed as built FAILs, and a residual anchor does not count as
+  tested -- the only way past an unrun entry is a reasoned,
+  expiring waiver on `entry_matrix` (WARN, on the record). Which
+  entries exist is change-specific, so no entry names are
+  hardcoded in generic; completeness is checked, the enumeration
+  itself is signed by the author. An entry the PR body never
+  mentions WARNs (documented promise and entry table should cover
+  the same entries; `body_keywords` overrides the words matched).
 - `residual_anchor`: every declared residual appears in the PR
   body via `<!-- pawlish:residual <id> -->` or all its keywords.
   Residuals without a body FAIL.

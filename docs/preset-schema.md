@@ -244,6 +244,17 @@ proof_trigger = "natural-timer"  # natural-timer | manual | any
 proof_endpoint = "any"           # mock | real-model | any
 proof_state_source_forbidden = ["hand-constructed", "fresh-store"]
 proof_required_scenarios = []    # scenario ids every gate must declare
+entries_required = true          # [[proof.entry]] matrix mandatory:
+                                 # every entry reaching the change,
+                                 # really run (built/live/real/e2e/
+                                 # integration method class); unit
+                                 # evidence and residual anchors do
+                                 # not count, waiver only
+proof_required_entries = []      # entry-name vocabulary every gate
+                                 # must declare (change-specific
+                                 # names belong in the gate file's
+                                 # proof.required_entries, not here,
+                                 # unless the repo truly fixes them)
 ```
 
 ## Semantics worth knowing

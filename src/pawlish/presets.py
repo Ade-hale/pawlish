@@ -171,7 +171,8 @@ SECTION_KEYS = {
     "gate": {"mode", "proof_required", "proof_package",
              "proof_trigger", "proof_endpoint",
              "proof_state_source_forbidden",
-             "proof_required_scenarios", "severity"},
+             "proof_required_scenarios", "entries_required",
+             "proof_required_entries", "severity"},
 }
 
 
@@ -474,7 +475,7 @@ class Preset:
             ("process", "conflict_resolution_route"),
             ("process", "first_contributor_ci_approval"),
 
-            ("gate", "proof_required"),
+            ("gate", "proof_required"), ("gate", "entries_required"),
             ("ai", "autonomous_forbidden"),
             ("ai", "first_time_agent_forbidden"),
         }
@@ -513,6 +514,22 @@ class Preset:
                             "preset %s: [process] %s must be a "
                             "positive integer, got %r"
                             % (source, field, val))
+        gate = data.get("gate") or {}
+        if isinstance(gate, dict):
+            # Entry vocabulary / scenario ids / forbidden sources are
+            # name lists; a bare string would iterate per character
+            # and silently require nonsense entries.
+            for field in ("proof_required_entries",
+                          "proof_required_scenarios",
+                          "proof_state_source_forbidden"):
+                value = gate.get(field)
+                if value is not None and (not isinstance(value, list)
+                        or not all(isinstance(v, str) and v.strip()
+                                   for v in value)):
+                    raise ValueError(
+                        "preset %s: [gate] %s must be a list of "
+                        "non-empty strings, got %r"
+                        % (source, field, value))
         pr_body = data.get("pr_body") or {}
         if isinstance(pr_body, dict):
             n = pr_body.get("checklist_required_first_n")

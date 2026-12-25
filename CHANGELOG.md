@@ -8,6 +8,18 @@ All notable changes to Pawlish （一把过） are documented here. The format f
 
 ### Added
 
+- Hard gate entry matrix (`entry_matrix` check): the proof
+  declaration enumerates every entry point reaching the change
+  (`[[proof.entry]]` name/expect/method/evidence); presets may
+  require the dimension (`entries_required`, now on for openclaw)
+  and/or a required-entry vocabulary (`proof_required_entries`),
+  reviewer-named entries via `proof.required_entries`. Every
+  entry must be really run -- method must be a real-run class
+  (built/live/real/e2e/integration), unit-test records dressed as
+  built FAIL, and a residual anchor does not count as tested;
+  only a reasoned, expiring waiver passes an unrun entry (WARN).
+  Entries the PR body never mentions WARN (documented promise vs
+  entry table). No entry names hardcoded in generic.
 - Hard gate phase 1 (`pawlish check --gate`, `.pawlish/gate.toml`
   declarations bound to head): proof-spec table vs preset spec
   (built/state source/trigger/scenarios with evidence), residual

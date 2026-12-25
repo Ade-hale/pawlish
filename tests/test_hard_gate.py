@@ -37,6 +37,7 @@ y.
 z. Compatibility: maintainer picks the bare-token contract.
 ## Evidence
 Built package, natural-timer trigger, real v2026.12.19 state.
+Entries proven: cron timer, condition, event source, stream.
 Residual: mock model endpoint only.
 <!-- pawlish:residual mock-endpoint -->
 """
@@ -52,6 +53,7 @@ state_source = "openclaw@2026.12.19 published"
 trigger = "natural-timer"
 endpoint = "mock"
 required_scenarios = ["inline-literal", "disallowed"]
+required_entries = ["cron-timer", "condition", "event-source", "stream"]
 [[proof.scenario]]
 id = "inline-literal"
 expect = "ok, literal reaches model"
@@ -59,6 +61,27 @@ evidence = "record:live4"
 [[proof.scenario]]
 id = "disallowed"
 expect = "error, no model request"
+evidence = "record:live4"
+
+[[proof.entry]]
+name = "cron-timer"
+expect = "saved reference expands on natural timer"
+method = "built-gateway-natural-timer"
+evidence = "record:live4"
+[[proof.entry]]
+name = "condition"
+expect = "saved reference expands, trigger text literal"
+method = "built-gateway-condition-trigger"
+evidence = "record:live4"
+[[proof.entry]]
+name = "event-source"
+expect = "saved reference expands, event data literal"
+method = "built-gateway-detached-event"
+evidence = "record:live4"
+[[proof.entry]]
+name = "stream"
+expect = "saved reference expands, stream batch literal"
+method = "built-gateway-stream-batch"
 evidence = "record:live4"
 [review_reread]
 head = "{head}"
@@ -145,12 +168,15 @@ class TestGatePass(GateCase):
         self.write_record()
         self.write_gate(GATE_OK)
         _, data = self.gate_check()
-        for name in ("gate", "proof_spec", "residual_anchor",
-                     "review_trigger", "review_reread",
-                     "compat_decision"):
+        for name in ("gate", "proof_spec", "entry_matrix",
+                     "residual_anchor", "review_trigger",
+                     "review_reread", "compat_decision"):
             status, detail = self.status(data, name)
             self.assertEqual(status, "PASS", "%s: %s" % (name, detail))
         self.assertEqual(data["gate"]["residuals"], ["mock-endpoint"])
+        self.assertEqual(data["gate"]["entries"],
+                         ["cron-timer", "condition", "event-source",
+                          "stream"])
         self.assertEqual(data["gate"]["waivers"], [])
 
     def test_generic_without_gate_stays_silent(self):
@@ -407,6 +433,175 @@ class TestMockShadow(GateCase):
         self.assertEqual(self.status(data, "mock_shape")[0], "PASS")
 
 
+class TestEntryMatrix(GateCase):
+    """#229990 rounds 3-5 replay: proof kept missing the entry
+    review named next (condition proven, event/stream not).
+    House rule 2026-12-25: every entry really run -- unit-test
+    evidence and residual anchors do not count; only a reasoned,
+    expiring waiver passes an unrun entry (as WARN)."""
+
+    def _only_condition(self):
+        # Drop event-source/stream/cron-timer rows, keep condition.
+        gate = GATE_OK
+        for name in ("cron-timer", "event-source", "stream"):
+            start = gate.index('[[proof.entry]]\nname = "%s"' % name)
+            end = gate.index("[[proof.entry]]", start + 1) \
+                if "[[proof.entry]]" in gate[start + 1:] else \
+                gate.index("[review_reread]", start)
+            gate = gate[:start] + gate[end:]
+        return gate
+
+    def test_only_condition_vs_required_event_stream_fails(self):
+        self.write_record()
+        self.write_gate(self._only_condition())
+        _, data = self.gate_check()
+        status, detail = self.status(data, "entry_matrix")
+        self.assertEqual(status, "FAIL")
+        self.assertIn("required proof entry 'event-source'", detail)
+        self.assertIn("required proof entry 'stream'", detail)
+
+    def test_no_entry_matrix_fails_when_preset_requires(self):
+        self.write_record()
+        gate = GATE_OK.split("[[proof.entry]]")[0] + \
+            "[review_reread]" + GATE_OK.split("[review_reread]", 1)[1]
+        self.write_gate(gate)
+        _, data = self.gate_check()
+        status, detail = self.status(data, "entry_matrix")
+        self.assertEqual(status, "FAIL")
+        self.assertIn("no [[proof.entry]]", detail)
+
+    def test_preset_entry_vocabulary_fails_missing(self):
+        preset = self.write_tmp("preset.toml", """
+name = "entryvocab"
+[gate]
+mode = "opt-in"
+entries_required = true
+proof_required_entries = ["condition", "event-source", "stream"]
+""")
+        self.write_record()
+        gate = """
+head = "{head}"
+[proof]
+package = "built"
+state_source = "published old version"
+trigger = "natural-timer"
+endpoint = "mock"
+[[proof.entry]]
+name = "condition"
+expect = "saved reference expands, trigger text literal"
+method = "built-gateway-condition-trigger"
+evidence = "record:live4"
+"""
+        self.write_gate(gate)
+        _, data = self.check("--preset-file", preset, "--gate",
+                             "--body-file", self.body)
+        status, detail = self.status(data, "entry_matrix")
+        self.assertEqual(status, "FAIL")
+        self.assertIn("'event-source'", detail)
+        self.assertIn("'stream'", detail)
+
+    def test_unit_method_evidence_fails_real_run_passes(self):
+        self.write_record()
+        gate = GATE_OK.replace(
+            'method = "built-gateway-detached-event"',
+            'method = "unit-vitest"')
+        self.write_gate(gate)
+        _, data = self.gate_check()
+        status, detail = self.status(data, "entry_matrix")
+        self.assertEqual(status, "FAIL")
+        self.assertIn("not a real-run class", detail)
+        self.write_gate(GATE_OK)  # built-* methods throughout
+        _, data = self.gate_check()
+        self.assertEqual(self.status(data, "entry_matrix")[0],
+                         "PASS")
+
+    def test_unit_record_dressed_as_built_fails(self):
+        # Method claims built, evidence record is a vitest run.
+        rec = {"command": "pnpm vitest run run-automation-context",
+               "label": "unit1", "kind": "test", "not_tested": None,
+               "exit_code": 0, "duration_s": 1.0, "head": self.head,
+               "recorded_at": "2026-12-25T00:00:00+00:00",
+               "output_tail": "ok"}
+        self.write_record()
+        with open(os.path.join(self.repo, ".pawlish/records.jsonl"),
+                  "a", encoding="utf-8") as fh:
+            fh.write(json.dumps(rec) + "\n")
+        gate = GATE_OK.replace(
+            'method = "built-gateway-stream-batch"\n'
+            'evidence = "record:live4"',
+            'method = "built-gateway-stream-batch"\n'
+            'evidence = "record:unit1"')
+        self.write_gate(gate)
+        _, data = self.gate_check()
+        status, detail = self.status(data, "entry_matrix")
+        self.assertEqual(status, "FAIL")
+        self.assertIn("unit-test run", detail)
+
+    def test_residual_only_entry_fails_waiver_warns(self):
+        self.write_record()
+        gate = GATE_OK.replace(
+            'method = "built-gateway-stream-batch"\n'
+            'evidence = "record:live4"',
+            'residual = "entry-stream-unproven"')
+        gate += ('\n[[residual]]\nid = "entry-stream-unproven"\n'
+                 'keywords = ["stream entry not proven"]\n')
+        self.write_gate(gate)
+        body = self.write_tmp(
+            "body-stream.md",
+            BODY + "\nStream entry not proven on this host.\n"
+            "<!-- pawlish:residual entry-stream-unproven -->\n")
+        _, data = self.gate_check(body=body)
+        # Anchored residual is honest but is not a real run: FAIL.
+        self.assertEqual(self.status(data, "residual_anchor")[0],
+                         "PASS")
+        status, detail = self.status(data, "entry_matrix")
+        self.assertEqual(status, "FAIL")
+        self.assertIn("does not count as tested", detail)
+        # Reasoned, expiring waiver is the only way past: WARN.
+        gate += ('\n[[waiver]]\ncheck = "entry_matrix"\n'
+                 'reason = "stream source needs a live feed this '
+                 'host cannot reach; condition+event built runs '
+                 'cover the shared path"\n'
+                 'expires = "2999-01-01"\n')
+        self.write_gate(gate)
+        _, data = self.gate_check(body=body)
+        status, detail = self.status(data, "entry_matrix")
+        self.assertEqual(status, "WARN")
+        self.assertIn("waived until 2999-01-01", detail)
+
+    def test_entry_without_evidence_or_residual_fails(self):
+        self.write_record()
+        gate = GATE_OK.replace(
+            'method = "built-gateway-stream-batch"\n'
+            'evidence = "record:live4"\n', "")
+        self.write_gate(gate)
+        _, data = self.gate_check()
+        status, detail = self.status(data, "entry_matrix")
+        self.assertEqual(status, "FAIL")
+        self.assertIn("entry stream: no evidence", detail)
+
+    def test_body_never_mentions_entry_warns(self):
+        self.write_record()
+        self.write_gate(GATE_OK)
+        body = self.write_tmp(
+            "body-noentries.md",
+            BODY.replace("Entries proven: cron timer, condition, "
+                         "event source, stream.",
+                         "Entries proven in the gate declaration."))
+        _, data = self.gate_check(body=body)
+        status, detail = self.status(data, "entry_matrix")
+        self.assertEqual(status, "WARN")
+        self.assertIn("never mentions", detail)
+
+    def test_no_entries_required_preset_skips(self):
+        self.write_gate('head = "{head}"\n')
+        body = self.write_tmp("mbody3.md", "Fixes emphasis.\n")
+        _, data = self.check("--preset", "memos", "--gate",
+                             "--body-file", body)
+        self.assertEqual(self.status(data, "entry_matrix")[0],
+                         "SKIP")
+
+
 class TestPresetBoundary(unittest.TestCase):
     def test_gate_spec_only_in_first_hand_presets(self):
         self.assertEqual(
@@ -414,6 +609,11 @@ class TestPresetBoundary(unittest.TestCase):
             "built")
         self.assertFalse(
             load_preset("memos").section("gate")["proof_required"])
+        # Entry dimension required for openclaw, but no entry
+        # names hardcoded: which entries exist is change-specific.
+        oc_gate = load_preset("openclaw").section("gate")
+        self.assertTrue(oc_gate["entries_required"])
+        self.assertNotIn("proof_required_entries", oc_gate)
         # One repo's spec never becomes generic policy.
         self.assertEqual(load_preset("generic").section("gate"), {})
 
@@ -422,6 +622,12 @@ class TestPresetBoundary(unittest.TestCase):
         with self.assertRaises(ValueError):
             Preset({"name": "x", "gate": {"mode": "sometimes"}},
                    "test")
+        with self.assertRaises(ValueError):
+            Preset({"name": "x", "gate": {
+                "proof_required_entries": "stream"}}, "test")
+        with self.assertRaises(ValueError):
+            Preset({"name": "x", "gate": {
+                "entries_required": "yes"}}, "test")
 
 
 if __name__ == "__main__":
