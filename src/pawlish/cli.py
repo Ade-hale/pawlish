@@ -299,6 +299,9 @@ def run_check(args):
             or process.get("ci_skip_title_prefix") \
             or process.get("pr_stack_max") \
             or process.get("backport_title") \
+            or process.get("backport_by_maintainer") \
+            or process.get("pr_body_hint") \
+            or process.get("ai_title_marker") \
             or process.get("edited_review_reread") \
             or process.get("reuse_existing_parser") \
             or process.get("mock_keep_production_path") \

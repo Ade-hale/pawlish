@@ -61,6 +61,7 @@ scope_required = true
 scope_must_match_changed_paths = true  # monorepo scope = package dir
 forbidden_prefixes = ["feat:", "fix:"] # anti-Conventional repos
 max_length = 72
+min_length = 15                    # title floor (kafka linter: 15-120)
 subject_lowercase = false
 subject_uppercase_first = false
 no_trailing_period = false
@@ -117,6 +118,8 @@ issue_ref_location = "body_only"   # body_only | title_only | any
 release_note = "fenced_block"
 # none | section | label | fenced_block | changelog_block |
 # fragment | changie | changeset | bot_generated_do_not_write
+# changeset files present in the diff are content-checked:
+# frontmatter bump patch|minor|major per package + summary
 release_note_section = "Release notes"
 release_note_types = ["FEATURE", "BUGFIX"]
 release_note_none = "NONE"
@@ -210,6 +213,11 @@ fixup_commits = true        # feedback as fixup! commits, autosquashed
 ci_skip_title_prefix = "[no-ci]"  # title prefix that disables CI
 pr_stack_max = 9            # max PRs in one stack
 backport_title = "[X.Y] <original title> (GH-NNNNNN)"
+backport_by_maintainer = true  # PRs target default branch only;
+                               # maintainers backport, no DIY cherry-pick PRs
+pr_body_hint = "What? / Why? / How?"  # repo PR-body form reminder
+ai_title_marker = "🤖🤖🤖"  # agent submissions self-disclose in title;
+                               # body AI disclosure + human-crafted text
 # Review-round lessons (WARN only, opt-in per repo, never generic
 # hard rules): edited bot review holds the blocking reasons;
 # reuse the repo parser; mocks keep the real helper; proof spec

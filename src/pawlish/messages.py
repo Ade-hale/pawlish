@@ -65,6 +65,12 @@ def validate_subject(subject, cfg, changed_paths=None):
     if max_len and len(subject) > int(max_len):
         issues.append("subject is %d chars (max %d): %r"
                       % (len(subject), int(max_len), subject[:60]))
+    # Sampling 2026-12-26 (kafka pr-format linter): titles also
+    # have a floor -- too short is bounced, not just too long.
+    min_len = cfg.get("min_length")
+    if min_len and len(subject) < int(min_len):
+        issues.append("subject is %d chars (min %d): %r"
+                      % (len(subject), int(min_len), subject[:60]))
     if cfg.get("no_trailing_period") and subject.endswith("."):
         issues.append("subject ends with a period: %r" % subject[:60])
     if cfg.get("subject_lowercase"):
@@ -741,7 +747,45 @@ def check_target_branch(preset, base, title=None, labels=None,
 
 
 # ------------------------------------------------------------ changelog
-def _fragment_issues(preset, changed, title, body, labels):
+def _changeset_issues(repo, paths):
+    """Sampling 2026-12-26 (svelte #19957): a changeset file that
+    exists but is malformed still bounces -- frontmatter must name
+    packages with a patch/minor/major bump and carry a summary.
+    Files not on disk (synthetic changed lists) are not judged."""
+    issues = []
+    for path in paths:
+        full = os.path.join(repo or ".", path)
+        try:
+            with open(full, encoding="utf-8") as fh:
+                text = fh.read()
+        except OSError:
+            continue
+        text = text.replace("\r\n", "\n")
+        m = re.match(r"^---\s*\n(.*?)\n---\s*\n?(.*)$", text, re.S)
+        if not m:
+            issues.append(
+                "changeset %s has no frontmatter (expected "
+                "---\\n'package': patch|minor|major\\n--- plus a "
+                "summary)" % path)
+            continue
+        bumps = re.findall(r"(?m)^\s*['\"]?[^'\":\n]+['\"]?\s*:\s*"
+                           r"(\S+)\s*$", m.group(1))
+        if not bumps or any(b not in ("patch", "minor", "major")
+                            for b in bumps):
+            issues.append(
+                "changeset %s frontmatter bump must be patch, "
+                "minor or major per package (got %s)"
+                % (path, ", ".join(bumps) or "none"))
+        if not m.group(2).strip():
+            issues.append(
+                "changeset %s has no summary after the "
+                "frontmatter; the summary becomes the changelog "
+                "entry" % path)
+    return issues
+
+
+def _fragment_issues(preset, changed, title, body, labels,
+                     repo=None):
     cfg = preset.section("pr_body")
     fragments = preset.table_array("fragments")
     changed_paths = list(changed)
@@ -772,6 +816,8 @@ def _fragment_issues(preset, changed, title, body, labels):
             issues.append("no changelog fragment found (expected one of "
                           "%s); add one or apply an exemption label"
                           % globs)
+        elif mode == "changeset":
+            issues += _changeset_issues(repo, found)
         return issues
     for frag in fragments:
         directory = (frag.get("dir") or "").rstrip("/")
@@ -844,7 +890,8 @@ def check_changelog(preset, repo, changed, title=None, body=None,
             "(do not edit CHANGELOG.md)",
             "revert the CHANGELOG.md edit; the bot generates it")
     if mode in ("fragment", "changie", "changeset"):
-        issues += _fragment_issues(preset, changed, title, body, labels)
+        issues += _fragment_issues(preset, changed, title, body,
+                                   labels, repo=repo)
         return _issues_check("changelog", status, issues,
                              "changelog fragment present and well-formed",
                              "add a fragment file per the repo convention")

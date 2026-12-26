@@ -1,0 +1,40 @@
+# sveltejs/svelte -- verified 2026-12-26 (sampling #19957 merged
+# with .changeset/remove-custom-element-listeners.md, frontmatter
+# 'svelte': patch): https://github.com/sveltejs/svelte/blob/main/CONTRIBUTING.md
+# Verified: PRs against main, one thing per PR, test plan in the
+# description; a change that should contribute to a version bump
+# runs `npx changeset` and selects the packages -- the changeset
+# file carries per-package patch/minor/major frontmatter plus the
+# summary that becomes the changelog entry; breaking changes add a
+# who-it-affects / how-to-migrate / why / severity block.
+# Unverified: CLA/DCO (license agreement only), title grammar
+# (fix:/docs: seen in samples, not stated in CONTRIBUTING), AI
+# policy. Left off; changeset absence is WARN because docs-only
+# changes legitimately skip the version bump.
+name = "svelte"
+description = "Svelte: PRs to main, changeset with patch/minor/major frontmatter for version-bump changes, test plan in body."
+last_verified = "2026-12-26"
+notes = "Changeset required only when the change should bump a version; pawlish warns on absence and validates frontmatter/summary when a changeset file is present."
+
+[checks]
+worktree = "warn"
+behind = "warn"
+conflicts = "required"
+secrets = "required"
+proof = "warn"
+
+[branch]
+target = "main"
+severity = "warn"
+
+[pr_body]
+issue_link_mode = "warn"
+release_note = "changeset"
+severity = "warn"
+
+[ai]
+mode = "none_unknown"
+severity = "warn"
+
+[process]
+pr_body_hint = "describe your test plan (exact commands and output; screenshots/video for UI changes); breaking changes add who it affects / how to migrate / why / severity"

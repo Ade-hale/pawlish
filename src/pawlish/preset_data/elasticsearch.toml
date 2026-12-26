@@ -62,3 +62,7 @@ mode = "none_unknown"
 
 [process]
 design_gate = "issue_first"
+# Sampling 2026-12-25 (#171542 merged, v9.7.0 label is triage
+# platform state; CONTRIBUTING: maintainers "usually take care of
+# backporting it to appropriate branches ourselves").
+backport_by_maintainer = true

@@ -1,9 +1,19 @@
-# DCO / Verified / title policy: NOT verified first-hand -> off.
-# CLA: unverified for this repo; left as warn-off note only.
+# liquibase/liquibase -- template verified 2026-12-25 (sampling
+# #7708 merged with TypeBug, #8260 merged with skipReleaseNotes):
+# https://github.com/liquibase/liquibase/blob/main/.github/pull_request_template.md
+# Verified: one of nine labels is mandatory before merge
+# (skipReleaseNotes, notableChanges, TypeEnhancement, TypeTest,
+# TypeBug, breakingChanges, APIBreakingChanges, sdou,
+# newContributors) -- a workflow fails without one; "Release note"
+# section recommended (1-2 customer-facing sentences; empty gets
+# chased by docs, blank + skipReleaseNotes when not
+# customer-facing); titles show in release notes, start with a
+# verb and be specific; "Fixes #XXXX" auto-links the issue.
+# DCO / Verified / CLA: still NOT verified first-hand -> off.
 name = "liquibase"
-description = "Liquibase: policy mostly unverified; branch-state checks only."
-last_verified = "2026-12-17"
-notes = "CLA/DCO/title requirements unverified, do not guess. Verify and PR a preset update."
+description = "Liquibase: mandatory release-note label gate, Release note section, verb-first titles; CLA/DCO unverified."
+last_verified = "2026-12-25"
+notes = "Labels are maintainer/platform-side; pawlish only reminds. CLA/DCO/title grammar unverified, do not guess."
 
 [checks]
 worktree = "warn"
@@ -18,3 +28,12 @@ ai_disclosure = "off"
 issue_link = "warn"
 proof = "warn"
 cla = "off"
+
+[pr_body]
+issue_link_mode = "warn"
+release_note = "label"
+release_note_labels_one_of = ["skipReleaseNotes", "notableChanges", "TypeEnhancement", "TypeTest", "TypeBug", "breakingChanges", "APIBreakingChanges", "sdou", "newContributors"]
+severity = "warn"
+
+[process]
+pr_body_hint = "include a 'Release note' section (1-2 customer-facing sentences; leave blank AND use the skipReleaseNotes label when not customer-facing); titles appear in release notes -- start with a verb, be specific"

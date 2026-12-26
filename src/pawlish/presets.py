@@ -116,7 +116,8 @@ SECTION_KEYS = {
               "severity"},
     "title": {"grammar", "types", "scopes", "scope_required",
               "scope_vocab_from_dirs", "scope_must_match_changed_paths",
-              "forbidden_prefixes", "max_length", "subject_lowercase",
+              "forbidden_prefixes", "max_length", "min_length",
+              "subject_lowercase",
               "subject_uppercase_first", "no_trailing_period", "regex",
               "severity"},
     "commits": {"grammar", "final_message_source", "history_strategy",
@@ -127,7 +128,8 @@ SECTION_KEYS = {
                 "subject_lowercase", "subject_uppercase_first",
                 "no_trailing_period", "regex", "types", "scopes",
                 "scope_required", "scope_must_match_changed_paths",
-                "forbidden_prefixes", "max_length", "severity"},
+                "forbidden_prefixes", "max_length", "min_length",
+                "severity"},
     "branch": {"target", "severity"},
     "pr_body": {"required_sections", "forbidden_sections",
                 "checklist_must_check", "checklist_required_first_n",
@@ -162,7 +164,8 @@ SECTION_KEYS = {
                 "sibling_implementations", "negative_control_matrix",
                 "perf_size_evidence", "fixup_commits",
                 "ci_skip_title_prefix", "pr_stack_max",
-                "backport_title",
+                "backport_title", "backport_by_maintainer",
+                "pr_body_hint", "ai_title_marker",
                 "edited_review_reread", "reuse_existing_parser", "mock_keep_production_path", "proof_spec_table", "saved_data_compat_decision", "sibling_char_class_matrix", "patch_narrowing_coverage", "conflict_resolution_route", "first_contributor_ci_approval",
                 "size_warn_lines", "size_warn_files", "size_fail_lines",
                 "size_fail_files", "trivial_max_lines", "stack_max",
@@ -466,6 +469,7 @@ class Preset:
             ("process", "negative_control_matrix"),
             ("process", "perf_size_evidence"),
             ("process", "fixup_commits"),
+            ("process", "backport_by_maintainer"),
             ("process", "edited_review_reread"),
             ("process", "reuse_existing_parser"),
             ("process", "mock_keep_production_path"),
@@ -499,7 +503,8 @@ class Preset:
             # non-empty; stale day counts positive ints.
             for field in ("review_trigger", "perf_benchmark_trigger",
                           "review_platform", "external_ci",
-                          "ci_skip_title_prefix", "backport_title"):
+                          "ci_skip_title_prefix", "backport_title",
+                          "pr_body_hint", "ai_title_marker"):
                 if field in process:
                     val = process[field]
                     if not isinstance(val, str) or not val.strip():
@@ -517,6 +522,18 @@ class Preset:
                             "preset %s: [process] %s must be a "
                             "positive integer, got %r"
                             % (source, field, val))
+        # Sampling 2026-12-26 (kafka PR linter): a title length
+        # floor is a positive int, same discipline as the cap.
+        for section in ("title", "commits"):
+            table = data.get(section) or {}
+            if isinstance(table, dict) and "min_length" in table:
+                val = table["min_length"]
+                if not isinstance(val, int) \
+                        or isinstance(val, bool) or val <= 0:
+                    raise ValueError(
+                        "preset %s: [%s] min_length must be a "
+                        "positive integer, got %r"
+                        % (source, section, val))
         gate = data.get("gate") or {}
         if isinstance(gate, dict):
             # Entry vocabulary / scenario ids / forbidden sources are

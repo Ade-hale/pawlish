@@ -1,0 +1,41 @@
+# rails/rails -- verified 2026-12-26 (sampling #61031 merged with
+# activerecord/CHANGELOG.md entry ending in the author name):
+# https://github.com/rails/rails/blob/main/guides/source/contributing_to_ruby_on_rails.md
+# Verified: adding/removing a feature or a deprecation gets a
+# CHANGELOG entry at the TOP of the modified framework's CHANGELOG,
+# ending with the author's name (issue number attached when
+# related); refactorings, minor bug fixes and documentation changes
+# generally do not go in the CHANGELOG; tests that fail without the
+# code and pass with it; new features are suggested on the
+# rubyonrails-core forum first, GitHub issues are for bug reports;
+# cosmetic-only patches generally not accepted.
+# Unverified: CLA/DCO, title grammar, AI policy. Left off.
+name = "rails"
+description = "Rails: feature/deprecation CHANGELOG entry at the top of the framework CHANGELOG ending with author name; bug fixes need none."
+last_verified = "2026-12-26"
+notes = "Whether a change is feature vs bug fix is a judgement call; pawlish reminds on the form and never demands an entry for every diff."
+
+[checks]
+worktree = "warn"
+behind = "warn"
+conflicts = "required"
+secrets = "required"
+proof = "warn"
+
+[branch]
+target = "main"
+severity = "warn"
+
+[pr_body]
+issue_link_mode = "warn"
+release_note = "none"
+severity = "warn"
+
+[ai]
+mode = "none_unknown"
+severity = "warn"
+
+[process]
+design_gate = "proposal"
+trivial_pr = "discouraged"
+pr_body_hint = "feature/deprecation: add a CHANGELOG entry at the top of the modified framework's CHANGELOG (e.g. activerecord/CHANGELOG.md), ending with the author name; minor bug fixes, refactorings and docs generally get no entry"

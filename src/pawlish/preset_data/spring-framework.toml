@@ -70,3 +70,7 @@ severity = "warn"
 [process]
 design_gate = "issue_first"
 trivial_pr = "discouraged"
+# Sampling 2026-12-25 (#37552 merged; CONTRIBUTING: always PR
+# against main, backports considered case-by-case and reflected
+# as the fix version -- no DIY backport PRs).
+backport_by_maintainer = true

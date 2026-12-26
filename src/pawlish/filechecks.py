@@ -525,6 +525,36 @@ def check_process_reminders(preset, changed, commit_count, title=None):
                      "the default branch) are titled %s -- the "
                      "trailing number is the original PR number, "
                      "not the issue" % backport)
+    # Sampling 2026-12-25 (elasticsearch #171542, spring-framework
+    # #37552, next.js #102507, liquibase #7708).
+    if cfg.get("backport_by_maintainer"):
+        notes.append("backports are maintainer-side: open the PR "
+                     "against the default branch only and do not "
+                     "open your own backport/cherry-pick PRs -- "
+                     "maintainers backport accepted changes (or "
+                     "record the fix version) themselves")
+    body_hint = cfg.get("pr_body_hint")
+    if body_hint:
+        notes.append("PR body form: %s" % body_hint)
+    # Sampling 2026-12-26 (terraform #39578 + CONTRIBUTING AI
+    # usage): agent submissions self-disclose with a title marker;
+    # AI use is disclosed in the body and the description itself
+    # must be human-crafted. Pawlish cannot tell who wrote the PR,
+    # so this stays a conditional reminder, never a verdict.
+    marker = cfg.get("ai_title_marker")
+    if marker:
+        if title and marker in title:
+            notes.append("AI title marker present (%s): keep the "
+                         "AI-use disclosure in the body and the "
+                         "description human-crafted" % marker)
+        else:
+            notes.append("AI submission marker: if an LLM agent "
+                         "submits this PR, put %s in the title for "
+                         "expedited processing; disclose AI use in "
+                         "the body either way, and keep the "
+                         "description human-crafted (reason + "
+                         "end-user impact, not a code retelling)"
+                         % marker)
     # Lessons 2026-12-24 (openclaw #229990/#206542, memos #6866):
     # review/proof/test-shape failures a local diff check cannot see.
     if cfg.get("edited_review_reread"):

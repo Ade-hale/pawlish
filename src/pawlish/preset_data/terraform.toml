@@ -1,0 +1,48 @@
+# hashicorp/terraform -- verified 2026-12-26 (sampling #39578
+# merged with .changes/v1.18/BUG FIXES-20261123-180625.yaml):
+# https://github.com/hashicorp/terraform/blob/main/.github/CONTRIBUTING.md
+# Verified: HashiCorp CLA on first contribution; user-facing changes
+# need a changie change file under .changes/v1.XX/ matching
+# version/VERSION on main (earliest backport version when
+# backporting), kind one of NEW FEATURES / ENHANCEMENTS / BUG FIXES
+# / NOTES / UPGRADE NOTES / BREAKING CHANGES, description from the
+# end-user perspective, PR number recorded in the file; not
+# user-facing instead takes the no-changelog-needed label and a
+# workflow prompts when neither is present; AI use disclosed in the
+# PR description, LLM-agent submissions put the robot marker in the
+# title, description human-crafted, bot accounts not accepted.
+# Unverified: title/commit grammar, DCO/Verified. Left off.
+name = "terraform"
+description = "Terraform: HashiCorp CLA, changie change file or no-changelog-needed label, AI disclosure with agent title marker."
+last_verified = "2026-12-26"
+notes = "CLA signing and labels are platform-side; pawlish only reminds. The change-file folder must match version/VERSION (or the earliest backport version) -- pawlish does not read VERSION, check the folder by eye."
+
+[checks]
+worktree = "warn"
+behind = "warn"
+conflicts = "required"
+secrets = "required"
+proof = "warn"
+
+[legal]
+mode = "cla"
+cla_names = ["HashiCorp CLA"]
+
+[branch]
+target = "main"
+severity = "warn"
+
+[pr_body]
+issue_link_mode = "warn"
+release_note = "changie"
+fragment_exempt_labels = ["no-changelog-needed"]
+severity = "warn"
+
+[ai]
+mode = "should_disclose"
+autonomous_forbidden = true
+severity = "warn"
+
+[process]
+design_gate = "issue_first"
+ai_title_marker = "🤖🤖🤖"

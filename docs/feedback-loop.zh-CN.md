@@ -127,3 +127,44 @@ resolver，等于测假货；标注齐全不等于测到真路径）、
 `first_contributor_ci_approval`（workflow 等维护者批准时的
 blocked 不是 CI 红）。类型校验与 fixture 在
 `tests/test_lessons_20261224.py`。
+
+### 第四轮采样（2026-12-25，只读，4 个仓库）
+
+elasticsearch #171542（已合并；`v9.7.0` 版本标签是 triage 的
+平台状态；CONTRIBUTING 写明合并后通常由维护者自己 backport
+到合适的分支）、spring-framework #37552（已合并；
+CONTRIBUTING：PR 一律对 `main`，backport 逐案考虑、以 fix
+version 记录）、next.js #102507（已合并的外部 PR，正文按
+What?/Why?/How? 三段写——这是模板里的 maintainer 段，外部
+贡献者实际也这么写；其描述必须真人写）、liquibase #7708 +
+#8260（带 `TypeBug` / `skipReleaseNotes` 标签合并；模板规定
+九个标签至少加一个，缺了 workflow 卡合并，并要求面向客户的
+"Release note" 段，非客户向则留空加 `skipReleaseNotes`）。
+同日反哺：`[process]` 提醒（只 WARN）
+`backport_by_maintainer`（elasticsearch + spring-framework，
+两仓同话合成一个字段）与 `pr_body_hint`（nextjs 三段式、
+liquibase Release note 形式），liquibase 另用现有字段
+`release_note = "label"` + 九标签
+`release_note_labels_one_of` 门（标签状态未提供时 UNKNOWN，
+不猜）。类型校验与红绿 fixture 在
+`tests/test_sampling_20261225.py`。无排队项。
+
+### 第五轮采样（2026-12-26，只读，4 个仓库）
+
+terraform #39578（带 `.changes/v1.18/` 下的 changie change file
+合并；CONTRIBUTING：面向用户的改动要在与 `version/VERSION` 对应
+的目录放 change file，否则加 `no-changelog-needed` 标签，
+HashiCorp CLA，AI 使用在正文披露、LLM agent 提交的标题带机器人
+标记且描述须真人写）、svelte #19957（带 changeset 合并，
+frontmatter 为 `'svelte': patch` 加摘要；CONTRIBUTING：只有应
+触发版本 bump 的改动才跑 changeset）、kafka #24819（以
+`KAFKA-21724: ...` 合并；仓内 PR-format linter 要求标题
+15–120 字符、以 `KAFKA-` / `MINOR` / `HOTFIX` 开头、正文非空，
+且标题+正文成为 squash 后的 commit message）、rails #61031
+（新功能合并，条目在 `activerecord/CHANGELOG.md` 顶部、末尾署
+作者名；贡献指南：只有功能/弃用写条目，小 bug 修复一般不写）。
+同日反哺：新增四个 preset（`terraform`、`svelte`、`kafka`、
+`rails`，共 28 个内置）、`[process] ai_title_marker` 提醒（只
+WARN、看标题）、标题 `min_length` 下限、changeset 内容校验
+（frontmatter bump + 摘要；不在磁盘上的文件不判）。类型校验与
+红绿 fixture 在 `tests/test_sampling_20261226.py`。无排队项。

@@ -144,3 +144,52 @@ files or binaries), `first_contributor_ci_approval`
 (mergeable=blocked with workflows awaiting maintainer approval is
 not a red CI). Type validation + fixtures in
 `tests/test_lessons_20261224.py`.
+
+### Fourth sample round (2026-12-25, read-only, 4 repos)
+
+elasticsearch #171542 (merged; `v9.7.0` version label is triage
+platform state; CONTRIBUTING: "we will merge your change and
+usually take care of backporting it to appropriate branches
+ourselves"), spring-framework #37552 (merged; CONTRIBUTING:
+always PR against `main`, backports considered case-by-case and
+reflected as the fix version), next.js #102507 (merged external
+PR structured as What?/Why?/How? -- the template's maintainer
+sections, which external contributors also follow in practice;
+their descriptions must be human-written), liquibase #7708 +
+#8260 (merged with `TypeBug` / `skipReleaseNotes` labels; the
+template makes one of nine labels mandatory -- a workflow fails
+the merge without one -- and asks for a customer-facing
+"Release note" section, blank plus `skipReleaseNotes` when not
+customer-facing). Fed back same day: `[process]` reminders
+(WARN only) `backport_by_maintainer` (elasticsearch +
+spring-framework -- one field from two repos saying the same
+thing) and `pr_body_hint` (nextjs What?/Why?/How?, liquibase
+Release-note form), plus liquibase `release_note = "label"`
+with the nine-label `release_note_labels_one_of` gate (existing
+field, label state UNKNOWN when not supplied, never guessed).
+Type validation + red/green fixtures
+(`tests/test_sampling_20261225.py`). No queued items.
+
+### Fifth sample round (2026-12-26, read-only, 4 repos)
+
+terraform #39578 (merged with a changie change file under
+`.changes/v1.18/`; CONTRIBUTING: user-facing changes need the
+change file in the folder matching `version/VERSION`, otherwise
+the `no-changelog-needed` label, HashiCorp CLA, AI use disclosed
+in the body and LLM-agent submissions put a robot marker in the
+title with a human-crafted description), svelte #19957 (merged
+with a changeset whose frontmatter is `'svelte': patch` plus a
+summary; CONTRIBUTING: changeset only when the change should bump
+a version), kafka #24819 (merged `KAFKA-21724: ...`; the in-repo
+PR-format linter requires title 15-120 chars starting `KAFKA-` /
+`MINOR` / `HOTFIX`, body non-empty, and title + body become the
+squashed commit message), rails #61031 (merged feature with the
+entry at the top of `activerecord/CHANGELOG.md` ending in the
+author name; the contributing guide: feature/deprecation entries
+only, minor bug fixes generally none). Fed back same day: four
+new presets (`terraform`, `svelte`, `kafka`, `rails`, 28
+built-ins), `[process] ai_title_marker` reminder (WARN only,
+title-aware), title `min_length` floor, and changeset content
+validation (frontmatter bump + summary; files not on disk are
+not judged). Type validation + red/green fixtures
+(`tests/test_sampling_20261226.py`). No queued items.

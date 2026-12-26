@@ -43,3 +43,8 @@ mode = "none_unknown"
 [process]
 design_gate = "proposal"
 trivial_pr = "discouraged"
+# Sampling 2026-12-25 (#102507 merged external PR; template
+# .github/pull_request_template.md maintainer sections
+# What?/Why?/How?, followed by external contributors too;
+# their descriptions must be human-written).
+pr_body_hint = "structure the body as What? / Why? / How?; external-contributor descriptions must be human-written"

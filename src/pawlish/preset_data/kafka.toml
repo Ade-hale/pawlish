@@ -1,0 +1,49 @@
+# apache/kafka -- verified 2026-12-26 (sampling #24819 merged,
+# title KAFKA-21724: ...):
+# https://github.com/apache/kafka/blob/trunk/.github/scripts/pr-format.py
+# https://github.com/apache/kafka/blob/trunk/.github/pull_request_template.md
+# Verified: the PR-format linter requires title 15-120 chars, not
+# ending in "...", starting with KAFKA-, MINOR or HOTFIX; body
+# non-empty with template text removed; title + body become the
+# squashed commit message, so tagging/commentary goes in a separate
+# comment; approved PRs need a Reviewers: trailer in the body
+# (platform state, reminded not checked); testing strategy summary
+# in the body, tests expected for behaviour changes. Significant
+# changes go through a KIP (design_gate).
+# Unverified: CLA/DCO specifics, AI policy. Left off.
+name = "kafka"
+description = "Kafka: KAFKA-/MINOR/HOTFIX title 15-120 chars (PR linter), title+body become the squashed commit message, KIP for significant changes."
+last_verified = "2026-12-26"
+notes = "Reviewers: trailer is added after approval (platform state); ci-approved/small labels are triage state, never guessed."
+
+[checks]
+worktree = "warn"
+behind = "warn"
+conflicts = "required"
+secrets = "required"
+proof = "warn"
+
+[title]
+grammar = "regex"
+regex = '^(KAFKA-[0-9]+|MINOR|HOTFIX): .+'
+min_length = 15
+max_length = 120
+severity = "warn"
+
+[commits]
+grammar = "free"
+final_message_source = "pr_title_body"
+severity = "warn"
+
+[pr_body]
+issue_link_mode = "warn"
+release_note = "none"
+severity = "warn"
+
+[ai]
+mode = "none_unknown"
+severity = "warn"
+
+[process]
+design_gate = "kip"
+pr_body_hint = "title + body become the squashed commit message: keep tagging/commentary in a separate comment, include the testing strategy, remove all template text"
