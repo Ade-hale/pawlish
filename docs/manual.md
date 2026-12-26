@@ -626,7 +626,7 @@ and list what was not tested.
 
 ## Presets
 
-24 built-in presets (`pawlish --list-presets` is the source of
+28 built-in presets (`pawlish --list-presets` is the source of
 truth):
 
 | Preset | For | Highlights |
@@ -651,6 +651,14 @@ truth):
 | `spring-ai` | Spring AI | DCO sign-off |
 | `spring-framework` | Spring Framework | DCO, imperative subject ≤ 55 chars |
 | `vue` | Vue core | Conventional Commits, changelog generated from commits — do not hand-write |
+| `druid` | Alibaba Druid | Alibaba CLA, bvt tests, Java 8 |
+| `grpc-java` | grpc-java | Google CLA (EasyCLA), patch-coverage gate |
+| `openai-java` | openai-java | External fix PRs closed by policy; generated code, root-cause issue instead |
+| `requests` | psf/requests | Strict AI policy, regression test required, no LLM trailers |
+| `terraform` | Terraform | HashiCorp CLA, changie change file or no-changelog-needed label, AI title marker |
+| `svelte` | Svelte | Changeset frontmatter (patch/minor/major) for version-bump changes |
+| `kafka` | Apache Kafka | Title 15-120 chars starting KAFKA-/MINOR/HOTFIX, title+body become the squash commit, KIP for big changes |
+| `rails` | Ruby on Rails | Feature/deprecation CHANGELOG entry at the top, ending with the author name |
 
 Pick the preset for the target repository when one exists;
 otherwise fall back to `generic` and consider writing a preset for

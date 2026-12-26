@@ -145,10 +145,10 @@ preset 命令）、`pr_size`/`media_evidence`/`breaking_change`、
 `proof`（存在/通过/与 HEAD 一致）、`cla`（仅提醒，无法本地验证
 签署）。每项分 `PASS/FAIL/WARN/UNKNOWN/SKIP`，UNKNOWN 绝不冒充 PASS。
 
-## 🏯 Preset — 24 大门派，24 套门规
+## 🏯 Preset — 28 大门派，28 套门规
 
-政策检查由 **preset 门控**：19 大门派、19 套门规，generic 不猜仓库
-要不要 DCO/Verified。共 24 个内置 preset（`pawlish --list-presets`，
+政策检查由 **preset 门控**：28 大门派、28 套门规，generic 不猜仓库
+要不要 DCO/Verified。共 28 个内置 preset（`pawlish --list-presets`，
 或 `pawlish presets --json`），均为头部标注一手来源与
 `last_verified` 的 TOML；未核实的政策保持 `off` 并注明，绝不编造。
 贡献新 preset 见
@@ -157,23 +157,32 @@ preset 命令）、`pr_size`/`media_evidence`/`breaking_change`、
 | preset | 法律 | 标题语法 | AI 模式 | changelog | 目标分支 | last_verified |
 |---|---|---|---|---|---|---|
 | `angular` | cla | conventional | none_unknown | bot_generated_do_not_write | main | 2026-12-19 |
-| `elasticsearch` | cla | free | none_unknown | bot_generated_do_not_write | main | 2026-12-19 |
-| `nextjs` | verified-signatures | free | none_unknown | none | canary | 2026-12-19 |
 | `cpython` | cla | gh_issue | optional | fragment | main | 2026-12-18 |
 | `django` | cla-optional | regex | required_section | none | main | 2026-12-18 |
+| `druid` | cla | free | none_unknown | none | - | 2026-12-22 |
+| `elasticsearch` | cla | free | none_unknown | bot_generated_do_not_write | main | 2026-12-19 |
 | `generic` | none | free | none_unknown | none | - | 2026-12-17 |
 | `go` | cla | package_prefix | forbidden_trailer | none | master | 2026-12-18 |
-| `hikaricp` | verified-signatures | free | none_unknown | none | origin/dev | 2026-12-17 |
+| `grpc-java` | cla | free | none_unknown | none | - | 2026-12-22 |
+| `hikaricp` | verified-signatures | free | none_unknown | none | origin/dev | 2026-12-22 |
+| `kafka` | none | regex | none_unknown | none | - | 2026-12-26 |
 | `kubernetes` | cla | imperative_no_prefix | required_section | fenced_block | master | 2026-12-18 |
-| `liquibase` | none | free | none_unknown | none | - | 2026-12-17 |
+| `liquibase` | none | free | none_unknown | label | - | 2026-12-25 |
+| `memos` | none | free | none_unknown | none | - | 2026-12-24 |
+| `nextjs` | verified-signatures | free | none_unknown | none | canary | 2026-12-19 |
 | `node` | dco | subsystem_prefix | should_disclose | none | main | 2026-12-18 |
 | `open-code-review` | cla | conventional | should_disclose | none | main | 2026-12-19 |
-| `openclaw` | none | free | none_unknown | none | - | 2026-12-17 |
+| `openai-java` | none | free | none_unknown | none | - | 2026-12-11 |
+| `openclaw` | none | free | none_unknown | none | - | 2026-12-24 |
 | `pytorch` | cla | free | human_accountability | label | main | 2026-12-18 |
+| `rails` | none | free | none_unknown | none | main | 2026-12-26 |
 | `react` | cla | free | none_unknown | none | main | 2026-12-18 |
+| `requests` | none | free | human_accountability | none | - | 2026-12-20 |
 | `rust` | none | free | should_disclose | none | main | 2026-12-18 |
 | `spring-ai` | dco | free | none_unknown | none | - | 2026-12-17 |
 | `spring-framework` | dco | imperative_no_prefix | human_accountability | none | main | 2026-12-18 |
+| `svelte` | none | free | none_unknown | changeset | main | 2026-12-26 |
+| `terraform` | cla | free | should_disclose | changie | main | 2026-12-26 |
 | `vue` | none | free | none_unknown | bot_generated_do_not_write | main | 2026-12-18 |
 
 schema v2 在原 `[checks]` 总闸之上加参数化 section（`[legal]

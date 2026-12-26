@@ -497,7 +497,7 @@ proof 标 STALE 或 `check` 里 `proof` 项 FAIL 时，不要改记录、
 
 ## preset 一览与选择
 
-共 24 个内置 preset（以 `pawlish --list-presets` 实际输出为准）：
+共 28 个内置 preset（以 `pawlish --list-presets` 实际输出为准）：
 
 | preset | 适用仓库 | 要点 |
 |---|---|---|
@@ -521,6 +521,14 @@ proof 标 STALE 或 `check` 里 `proof` 项 FAIL 时，不要改记录、
 | `spring-ai` | Spring AI | DCO sign-off |
 | `spring-framework` | Spring Framework | DCO、祈使句标题 ≤55 字符 |
 | `vue` | Vue core | Conventional Commits、changelog 由 commit 生成勿手写 |
+| `druid` | Alibaba Druid | 阿里 CLA、bvt 测试、Java 8 |
+| `grpc-java` | grpc-java | Google CLA（EasyCLA）、patch 覆盖率门 |
+| `openai-java` | openai-java | 外部修复 PR 被政策关闭；生成代码禁手改，改走根因 issue |
+| `requests` | psf/requests | AI 政策严格、须带回归测试、禁 LLM trailer |
+| `terraform` | Terraform | HashiCorp CLA、changie change file 或 no-changelog-needed 标签、AI 标题标记 |
+| `svelte` | Svelte | 版本变更须带 changeset（patch/minor/major frontmatter） |
+| `kafka` | Apache Kafka | 标题 15-120 字符以 KAFKA-/MINOR/HOTFIX 开头，标题+正文即 squash commit，大改走 KIP |
+| `rails` | Ruby on Rails | 功能/弃用在框架 CHANGELOG 顶部加条目并署作者名 |
 
 选择原则：目标仓库在表里就用对应 preset；不在表里用 `generic`
 兜底，并考虑给它写一个自定义 preset。`generic` 的边界是只查
